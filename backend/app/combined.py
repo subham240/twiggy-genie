@@ -44,12 +44,24 @@ def _ensure_mcp_package() -> None:
         spec.loader.exec_module(module)
 
 
+def _unwrap_starlette_app(asgi_app: Any) -> Any:
+    """Walk wrapper middleware (`_app` / `app`) to locate the inner Starlette app."""
+    cur = asgi_app
+    for _ in range(5):
+        if cur is None:
+            return None
+        if hasattr(cur, "router"):
+            return cur
+        cur = getattr(cur, "app", None) or getattr(cur, "_app", None)
+    return None
+
+
 def _build_mcp_asgi_app() -> tuple[ASGIApp, Any]:
     _ensure_mcp_package()
     from twiggy_mcp.server import create_asgi_app  # noqa: E402
 
     wrapped = create_asgi_app()
-    inner = getattr(wrapped, "app", None)
+    inner = _unwrap_starlette_app(wrapped)
     return wrapped, inner
 
 
