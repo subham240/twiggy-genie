@@ -1,5 +1,5 @@
 # Render Blueprint — Twiggy Genie Backend + Co-Mounted MCP Server (₹0/mo Free Tier)
-# Connect this GitHub repo in Render Dashboard -> Blueprints, then fill in the secret values.
+# Connect this GitHub repo in Render Dashboard -> Blueprints, then fill in sync:false secrets.
 # NEVER commit real API keys, JWT secrets, or database URLs to this file.
 
 services:
@@ -10,7 +10,7 @@ services:
     region: singapore
     rootDir: .
     buildCommand: pip install -r mcp-server/requirements.txt
-    startCommand: uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port $PORT
+    startCommand: uvicorn app.combined:app --app-dir backend --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     envVars:
       - key: APP_ENV
@@ -27,6 +27,8 @@ services:
         sync: false
       - key: MCP_ALLOWED_ORIGINS
         sync: false
+      - key: MCP_ALLOWED_HOSTS
+        value: "127.0.0.1:*,localhost:*,*.onrender.com,twiggy-genie-api.onrender.com"
       - key: AI_PROVIDER
         value: remote
       - key: AI_ENVIRONMENT
