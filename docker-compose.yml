@@ -1,0 +1,25 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: twiggy-genie-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-twiggy_genie}
+      POSTGRES_USER: ${POSTGRES_USER:-twiggy}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-twiggy_dev_only}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-twiggy} -d ${POSTGRES_DB:-twiggy_genie}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+# Note: In Phase 1, the FastAPI backend (`GET /health`) is intentionally
+# independent of PostgreSQL and does not depend on this service.
+# Future phases will add backend, mcp-server, and agent service definitions.
+
+volumes:
+  postgres_data:

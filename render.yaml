@@ -1,0 +1,49 @@
+# Render Blueprint — Twiggy Genie Backend + Co-Mounted MCP Server (₹0/mo Free Tier)
+# Connect this GitHub repo in Render Dashboard -> Blueprints, then fill in the secret values.
+# NEVER commit real API keys, JWT secrets, or database URLs to this file.
+
+services:
+  - type: web
+    name: twiggy-genie-api
+    runtime: python
+    plan: free
+    region: singapore
+    rootDir: .
+    buildCommand: pip install -r mcp-server/requirements.txt
+    startCommand: uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_VERSION
+        value: 0.3.0
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false
+      - key: MCP_ALLOWED_ORIGINS
+        sync: false
+      - key: AI_PROVIDER
+        value: remote
+      - key: AI_ENVIRONMENT
+        value: production
+      - key: REMOTE_AI_BASE_URL
+        value: https://generativelanguage.googleapis.com/v1beta/openai
+      - key: REMOTE_AI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: REMOTE_AI_TIMEOUT
+        value: "60"
+      - key: REMOTE_AI_TEMPERATURE
+        value: "0.0"
+      - key: AI_MAX_RETRIES
+        value: "2"
+      - key: AI_MAX_TOOL_ROUNDS
+        value: "4"
+      - key: AI_MAX_OUTPUT_TOKENS
+        value: "512"

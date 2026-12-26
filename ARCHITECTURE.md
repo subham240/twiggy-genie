@@ -1,0 +1,112 @@
+# Twiggy Genie — System Architecture
+
+> **Canonical Architecture Document (Phase 1 Baseline)**  
+> Companion specs: [SYSTEM_DESIGN.md](docs/02-architecture/SYSTEM_DESIGN.md) · [ARCHITECTURE_DECISIONS.md](docs/02-architecture/ARCHITECTURE_DECISIONS.md) · [COMPONENT_DIAGRAM.md](docs/02-architecture/COMPONENT_DIAGRAM.md) · [SEQUENCE_DIAGRAMS.md](docs/02-architecture/SEQUENCE_DIAGRAMS.md) · [DATA_FLOW_DIAGRAM.md](docs/02-architecture/DATA_FLOW_DIAGRAM.md) · [DEPLOYMENT_ARCHITECTURE.md](docs/02-architecture/DEPLOYMENT_ARCHITECTURE.md) · [INTEGRATION_SPECIFICATION.md](docs/02-architecture/INTEGRATION_SPECIFICATION.md)
+
+## 1. Architectural Vision
+
+Twiggy Genie follows a **single-source-of-truth, layered commerce architecture**:
+
+- **All business invariants** (dietary filtering, allergen exclusion, pricing, closed-restaurant blocking, ETA computation, high-value confirmation > `₹2,000`, ownership checks) live **exclusively** inside the **Twiggy Commerce API (`backend/`)** and PostgreSQL.
+- **No AI client or MCP server touches PostgreSQL directly.** Both the **Genie Web Application** and external MCP clients (ChatGPT, Claude, Gemini) act through strictly typed API / MCP boundaries.
+- **Untrusted external content** (specifically the 8 prompt-injected restaurant `description` records in Twiggy Genie v1) is quarantined inside structured data payloads and never allowed to alter control flow, addresses, or confirmations.
+
+## 2. Logical Topology
+
+```mermaid
+flowchart LR
+    subgraph Clients["Clients"]
+        Web["Genie Web App (React + TS + Vite)"]
+        ExtMCP["External MCP Clients (ChatGPT / Claude / Gemini)"]
+    end
+
+    subgraph AI["AI & Protocol Layer"]
+        Agent["Agent Orchestrator (Provider-Independent)"]
+        MCP["Twiggy MCP Server (Python SDK, Streamable HTTP)"]
+    end
+
+    subgraph Core["Commerce Core"]
+        API["Twiggy Commerce API (FastAPI)"]
+        DB[("PostgreSQL")]
+    end
+
+    LLM["Future LLM Provider (TBD in Phase 5)"]
+
+    Web -->|"REST + JWT"| API
+    Web -->|"Chat API"| Agent
+    Agent -.->|"Provider Adapter"| LLM
+    Agent -->|"MCP Streamable HTTP"| MCP
+    ExtMCP -->|"MCP Streamable HTTP"| MCP
+    MCP -->|"REST + User Auth Context"| API
+    API -->|"SQLAlchemy + Alembic"| DB
+```
+
+## 3. Repository Layout
+
+| Path | Responsibility | Phase 1 Status |
+|---|---|---|
+| `apps/genie-web/` | React + TypeScript + Vite + Tailwind CSS responsive web app | Minimal running shell |
+| `backend/` | FastAPI Commerce API (`api/`, `core/`, `models/`, `schemas/`, `repositories/`, `services/`, `utils/`) | Minimal `/health` shell |
+| `mcp-server/` | Official Python MCP SDK server (Streamable HTTP) | Reserved (Phase 3) |
+| `agent/` | Provider-independent AI orchestrator & safety guardrails | Reserved (Phase 5) |
+| `data/raw/` | Immutable source dataset (`twiggy_genie_v1`) | Downloaded & audited |
+| `data/processed/`, `data/samples/` | Future derived/sanitized fixtures | Reserved |
+| `docs/01-product/` … `docs/08-dataset/` | Traceable project documentation | Created (Phase 1) |
+| `evaluations/` | `intents.json` runner (`cases/`) and scorecards (`reports/`) | Reserved (Phase 5) |
+| `tests/` | `unit/`, `integration/`, `security/`, `e2e/` test suites | Phase 1 smoke tests |
+| `scripts/` | Utility & profiling scripts (`inspect_dataset.py`; future `seed_db.py`) | Inspection script ready |
+| `infrastructure/` | Deployment manifests, container definitions, CI configs | Reserved (Phase 6) |
+
+## 4. Technology Stack
+
+| Layer | Choice | Status |
+|---|---|---|
+| Frontend | React, TypeScript, Vite, Tailwind CSS | `[CONFIRMED]` |
+| Backend | Python, FastAPI, Pydantic, SQLAlchemy, Alembic | `[CONFIRMED]` |
+| Database | PostgreSQL (Docker Compose service for dev) | `[CONFIRMED]` |
+| MCP Server | Official Python MCP SDK, Streamable HTTP transport | `[CONFIRMED]` |
+| AI / LLM Layer | Provider-independent adapter (no vendor selected yet) | `[FUTURE]` |
+| Testing | Pytest, `tsc --noEmit`, Vite production build | `[CONFIRMED]` |
+
+## 5. Key Security & Safety Principles
+
+1. **Deterministic policy enforcement (`SAFE-003`, `COM-007`, `COM-008`):** Allergen checks, closed-restaurant blocking, and order total computation always run in backend code.
+2. **Explicit confirmation tokens (`MCP-006`, `SAFE-004`):** Order placement requires a server-issued, single-use confirmation token bound to exact cart contents, address, and grand total; totals > `₹2,000` require a second explicit approval flag.
+3. **Indirect prompt-injection isolation (`SAFE-001`, `SAFE-002`):** Free-text fields (e.g., `restaurants.description`) are marked untrusted in responses and never placed in system prompts.
+4. **Zero secret leakage (`SAFE-005`):** Backend secrets stay strictly server-side via environment variables; only public config reaches `apps/genie-web/`.
+
+## 6. Current Phase Boundary
+
+Phase 1 delivered repository structure, verified dataset reports, documentation, minimal FastAPI `/health`, minimal React/TypeScript/Vite frontend shell, `.env.example`, `.gitignore`, and dev `docker-compose.yml`.
+
+Phase 2 added:
+- PostgreSQL SQLAlchemy 2.x models (`restaurants`, `dishes`, `allergens`, `dish_allergens`) with hidden internal surrogate IDs and public dataset codes (`R001`–`R120`, `D0001`–`D3000`).
+- Alembic migration `0001_initial_commerce_schema`.
+- Reusable idempotent dataset importer (`backend/app/services/dataset_importer.py`, `scripts/seed_db.py`).
+- Dedicated Haversine ETA foundation (`backend/app/services/eta_service.py`).
+- Read-only Commerce APIs (`GET /api/restaurants`, `GET /api/restaurants/{restaurant_id}`, `GET /api/restaurants/{restaurant_id}/menu`, `GET /api/dishes`) with conservative dietary/allergen filtering and OpenAPI (`/docs`).
+
+Phase 3 added:
+- Alembic migration `0002_auth_profiles_addresses` (`users`, `user_profiles`, `user_addresses`, `user_allergens` reusing canonical `allergens`).
+- Argon2id password hashing + pinned HS256 JWT authentication (`backend/app/core/security.py`).
+- Auth, Profile, Allergen, and Delivery Address APIs (`/api/auth/*`, `/api/users/me/*`) with strict DB-enforced ownership isolation and Indian phone/PIN validation.
+- Evaluator token endpoint (`POST /api/eval/token`) creating isolated evaluation users with `veg`, `jain`, `eggetarian`, or `nonveg` preferences.
+
+Phase 4 added:
+- Alembic migration `0003_carts_orders_confirmations` (`carts`, `cart_items`, `orders`, `order_items`, `order_confirmations`, `order_events`).
+- Fail-closed dietary/allergen safety service, deterministic delivery fee estimate + budget evaluation, single-use hash-bound `confirmation_id` protocol with PostgreSQL `SELECT ... FOR UPDATE` concurrency locking, mandatory `> ₹2,000` additional confirmation, and deterministic order lifecycle simulator (`/api/cart/*`, `/api/orders/*`).
+
+Phase 5 added:
+- Standalone MCP Server (`mcp-server/`) using official Python MCP SDK `mcp 2.4.1` (`MCPServer`) over stateless Streamable HTTP (`/mcp`).
+- Reuses backend HS256 Bearer JWT verification (`BearerJWTAuthMiddleware`), `TransportSecuritySettings` Origin/Host protection, and all existing backend services/repositories across 8 typed tools (`search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`).
+
+Genie AI agent, LLM provider integration, chat UI, and production deployment remain deferred to Phase 6+.
+
+Phase 6 (Stages 6A–6C) added:
+- Alembic migration `0004_agent_conversations` (`agent_conversations`, `agent_messages`, `agent_tool_invocations` with SHA-256 `invocation_key` idempotency).
+- Provider-independent `agent/` orchestrator (`MockProvider` for offline dev/tests + portable authenticated OpenAI-compatible `RemoteInferenceProvider` configured solely via `REMOTE_AI_*` env vars, supporting Qwen2.5 structured + inline `<tool_call>` parsing and SSE streaming).
+- Stage 6B live Colab Tesla T4 benchmark (`Qwen/Qwen2.5-7B-Instruct`, 4-bit NF4, persistent Google Drive cache verified `CACHE_HIT` 11/11 and offline `74.75 s` reload).
+- Stage 6C defense-in-depth guardrails addressing benchmark findings (`S01` valid cuisine allowlist, `S07` false mutation-claim detection, `S08b` strict quantity `1..50`, `S09` early allergen/diet pre-check, `S10` budget warnings, `S14b` server-side `> ₹2,000` high-value confirmation gating).
+- Agent API endpoints: `/api/agent/conversations*`, `GET /api/agent/status`, `POST /api/agent/chat`, and `POST /api/agent/chat/stream` (SSE).
+
+Stage 6D (full React frontend chat/cart/ordering UI) and production cloud GPU deployment remain deferred pending explicit approval.

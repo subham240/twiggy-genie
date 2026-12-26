@@ -1,0 +1,13 @@
+[project]
+name = "twiggy-genie-backend"
+version = "0.2.0"
+description = "Twiggy Genie Commerce API (Phase 2 database & commerce catalog)"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["../tests"]
+pythonpath = ["."]
+addopts = "-v"
+markers = [
+    "postgres: tests requiring an isolated live PostgreSQL database",
+]

@@ -1,0 +1,195 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Inter", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Inter", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+:root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --bg-subtle: #f0f0f5;
+  --surface: #ffffff;
+  --surface-elevated: #ffffff;
+  --surface-muted: #f2f2f3;
+  --border: #e9e9eb;
+  --border-strong: #d4d5d9;
+  --ink: #02060c;
+  --ink-secondary: #3d4152;
+  --ink-muted: #686b78;
+  --brand: #ff5200;
+  --brand-hover: #e64900;
+  --brand-soft: #fff2eb;
+  --accent: #1ba672;
+  --accent-bar: #60b246;
+  --accent-soft: #e9f7f1;
+  --warn: #b45309;
+  --warn-soft: #fff6e5;
+  --danger: #d93025;
+  --danger-soft: #fce8e6;
+  --shadow-xs: 0 1px 2px rgba(2, 6, 12, 0.05);
+  --shadow-sm: 0 8px 24px -12px rgba(2, 6, 12, 0.14);
+  --shadow-md: 0 15px 40px -20px rgba(40, 44, 63, 0.2);
+  --shadow-lg: 0 24px 60px -16px rgba(2, 6, 12, 0.24);
+}
+
+.dark {
+  color-scheme: dark;
+  --bg: #0f1115;
+  --bg-subtle: #161920;
+  --surface: #181b22;
+  --surface-elevated: #1f232c;
+  --surface-muted: #242934;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --ink: #f5f6f8;
+  --ink-secondary: #c2c6d0;
+  --ink-muted: #8b91a1;
+  --brand: #ff5200;
+  --brand-hover: #ff6b26;
+  --brand-soft: rgba(255, 82, 0, 0.16);
+  --accent: #22c58b;
+  --accent-bar: #1ba672;
+  --accent-soft: rgba(34, 197, 139, 0.15);
+  --warn: #f5b642;
+  --warn-soft: rgba(245, 182, 66, 0.15);
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.15);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-sm: 0 8px 24px -10px rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 16px 40px -16px rgba(0, 0, 0, 0.65);
+  --shadow-lg: 0 28px 68px -18px rgba(0, 0, 0, 0.78);
+}
+
+@layer base {
+  html {
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--bg);
+    color: var(--ink);
+  }
+
+  ::selection {
+    background-color: var(--brand-soft);
+    color: var(--brand);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Signature Swiggy orange header/hero */
+.swiggy-hero {
+  background-color: #ff5200;
+}
+
+.swiggy-nav-shadow {
+  box-shadow: 0 15px 40px -20px rgba(40, 44, 63, 0.15);
+}
+
+.dark .swiggy-nav-shadow {
+  box-shadow: 0 12px 30px -16px rgba(0, 0, 0, 0.6);
+}
+
+.swiggy-card-scrim {
+  background: linear-gradient(rgba(27, 30, 36, 0) 0%, rgba(27, 30, 36, 0.88) 84.21%);
+}
+
+/* Hide scrollbars cleanly on carousels */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.thin-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.thin-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.thin-scroll::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 9999px;
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes blinkCaret {
+  0%, 50% { opacity: 1; }
+  51%, 100% { opacity: 0; }
+}
+
+.animate-fade-up {
+  animation: fadeUp 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--surface-muted) 25%,
+    var(--bg-subtle) 50%,
+    var(--surface-muted) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+.streaming-caret::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 1em;
+  margin-left: 3px;
+  vertical-align: -2px;
+  border-radius: 1px;
+  background-color: var(--brand);
+  animation: blinkCaret 0.9s steps(1, end) infinite;
+}
