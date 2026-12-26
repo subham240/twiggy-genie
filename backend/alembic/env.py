@@ -9,7 +9,7 @@ from alembic import context
 from sqlalchemy import engine_from_config, pool
 
 from app.core.config import get_settings
-from app.core.database import Base
+from app.core.database import Base, normalize_database_url
 from app.models import Allergen, Dish, DishAllergen, Restaurant  # noqa: F401
 
 config = context.config
@@ -24,13 +24,13 @@ def _resolve_database_url() -> str:
     # Allow explicit override via Alembic -x sqlalchemy.url=... or env var DATABASE_URL
     x_args = context.get_x_argument(as_dictionary=True)
     if x_args.get("db_url"):
-        return x_args["db_url"]
-    env_url = os.environ.get("DATABASE_URL")
+        return normalize_database_url(x_args["db_url"])
+    env_url = os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL")
     if env_url:
-        return env_url
+        return normalize_database_url(env_url)
     settings_url = get_settings().database_url
     if settings_url:
-        return settings_url
+        return normalize_database_url(settings_url)
     raise RuntimeError("DATABASE_URL is not configured for Alembic migrations.")
 
 

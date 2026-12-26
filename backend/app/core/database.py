@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import Generator
 from functools import lru_cache
 
@@ -19,13 +20,26 @@ class DatabaseConfigError(RuntimeError):
     """Raised when DATABASE_URL is missing or invalid for database operations."""
 
 
+def normalize_database_url(database_url: str) -> str:
+    """Normalize Neon/Vercel postgres URLs to SQLAlchemy's psycopg v3 driver."""
+    cleaned = (database_url or "").strip()
+    if not cleaned:
+        return ""
+    if cleaned.startswith("postgres://"):
+        return "postgresql+psycopg://" + cleaned[len("postgres://") :]
+    if cleaned.startswith("postgresql://"):
+        return "postgresql+psycopg://" + cleaned[len("postgresql://") :]
+    return cleaned
+
+
 def build_engine(database_url: str, *, echo: bool = False) -> Engine:
     """Create a PostgreSQL SQLAlchemy engine from an explicit URL."""
-    if not database_url:
+    normalized = normalize_database_url(database_url)
+    if not normalized:
         raise DatabaseConfigError("DATABASE_URL is not configured.")
     settings = get_settings()
     return create_engine(
-        database_url,
+        normalized,
         echo=echo,
         pool_pre_ping=True,
         pool_size=settings.db_pool_size,
@@ -38,7 +52,8 @@ def build_engine(database_url: str, *, echo: bool = False) -> Engine:
 def get_engine() -> Engine:
     """Return the lazily initialized application database engine."""
     settings = get_settings()
-    return build_engine(settings.database_url, echo=settings.db_echo)
+    url = settings.database_url or os.environ.get("POSTGRES_URL", "")
+    return build_engine(url, echo=settings.db_echo)
 
 
 @lru_cache(maxsize=1)
