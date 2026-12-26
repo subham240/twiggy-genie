@@ -1,8 +1,9 @@
 """Single-service ASGI entrypoint co-mounting FastAPI (`/api/*`) and MCP (`/mcp`).
 
-Used by Render Free Web Service (`render.yaml`) so the Commerce API, AI Agent, and
-all 8 authenticated MCP tools run inside one process without double cold-starts.
-Local development and existing tests continue using `app.main:app` and `mcp-server/main.py`.
+Used by Vercel Python Functions (`api/index.py`) and Render Free Web Service (`render.yaml`)
+so the Commerce API, AI Agent, and all 8 authenticated MCP tools run inside one deployment
+without double cold-starts. Local development and existing tests continue using
+`app.main:app` and `mcp-server/main.py`.
 """
 
 from __future__ import annotations
@@ -27,7 +28,7 @@ os.environ.setdefault("MCP_PORT", _port)
 from app.main import app as fastapi_app  # noqa: E402
 
 
-def _load_mcp_asgi_app() -> tuple[ASGIApp, Any]:
+def _ensure_mcp_package() -> None:
     """Load `twiggy_mcp` without colliding with `backend/app`."""
     pkg_name = "twiggy_mcp"
     if pkg_name not in sys.modules:
@@ -42,31 +43,49 @@ def _load_mcp_asgi_app() -> tuple[ASGIApp, Any]:
         sys.modules[pkg_name] = module
         spec.loader.exec_module(module)
 
+
+def _build_mcp_asgi_app() -> tuple[ASGIApp, Any]:
+    _ensure_mcp_package()
     from twiggy_mcp.server import create_asgi_app  # noqa: E402
 
     wrapped = create_asgi_app()
-    # Unwrap BearerJWTAuthMiddleware to access the inner Starlette app for lifespan
     inner = getattr(wrapped, "app", None)
     return wrapped, inner
 
 
-_mcp_app, _mcp_inner = _load_mcp_asgi_app()
+_mcp_app, _mcp_inner = _build_mcp_asgi_app()
+_lifespan_active = False
 
 
 class _CombinedASGIApp:
     """Routes `/mcp` to the authenticated MCP Streamable HTTP app and everything else to FastAPI."""
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        global _lifespan_active
         if scope["type"] == "lifespan":
-            # Forward lifespan cleanly to the MCP Starlette app (starts session manager)
-            if _mcp_inner is not None:
-                await _mcp_inner(scope, receive, send)
-            else:
-                await fastapi_app(scope, receive, send)
+            _lifespan_active = True
+            try:
+                if _mcp_inner is not None:
+                    await _mcp_inner(scope, receive, send)
+                else:
+                    await fastapi_app(scope, receive, send)
+            finally:
+                _lifespan_active = False
             return
 
         path = scope.get("path", "")
         if path == "/mcp" or path.startswith("/mcp/"):
+            # On serverless runtimes (e.g., Vercel) where ASGI lifespan isn't held open
+            # across invocations, run a clean per-request lifespan for stateless HTTP MCP.
+            if not _lifespan_active:
+                req_mcp_app, req_mcp_inner = _build_mcp_asgi_app()
+                if req_mcp_inner is not None and hasattr(req_mcp_inner, "router"):
+                    async with req_mcp_inner.router.lifespan_context(req_mcp_inner):
+                        await req_mcp_app(scope, receive, send)
+                    return
+                await req_mcp_app(scope, receive, send)
+                return
+
             await _mcp_app(scope, receive, send)
             return
 

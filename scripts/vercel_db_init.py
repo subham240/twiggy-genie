@@ -95,8 +95,7 @@ def main() -> int:
         stats = import_from_directory(session, settings.raw_dataset_dir)
         session.commit()
         print(
-            f"[db_init] Seeded restaurants={stats.restaurants_imported}, "
-            f"dishes={stats.dishes_imported}, invalid={stats.invalid_records}."
+            f"[db_init] Seeded stats={stats.to_dict()}"
         )
     return 0
 
