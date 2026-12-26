@@ -11,6 +11,7 @@ from app.models.commerce import (
     OrderItem,
 )
 from app.models.dish import Dish
+from app.models.group_order import GroupOrder, GroupOrderItem
 from app.models.restaurant import Restaurant
 from app.models.user import User, UserAddress, UserAllergen, UserProfile
 
@@ -23,6 +24,8 @@ __all__ = [
     "CartItem",
     "Dish",
     "DishAllergen",
+    "GroupOrder",
+    "GroupOrderItem",
     "Order",
     "OrderConfirmation",
     "OrderEvent",

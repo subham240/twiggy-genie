@@ -101,7 +101,7 @@ FORBIDDEN_TOOL_ARGS = frozenset(
 )
 
 _HV_AFFIRM_RE = re.compile(
-    r"\b(yes|confirm|confirmed|confirming|approve|approved|proceed|go\s+ahead)\b",
+    r"\b(yes|haan|hanji|han|pakka|confirm|confirmed|confirming|approve|approved|proceed|go\s+ahead|kar\s+do|kardo|theek\s+hai|bilkul)\b",
     re.IGNORECASE,
 )
 _HV_REF_RE = re.compile(

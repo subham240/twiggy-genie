@@ -21,6 +21,7 @@ import { cn, formatRelativeDate, summarizeToolPayload, toolHumanLabel } from '..
 import { useAuth } from '../auth/AuthContext';
 import { useCart } from '../cart/CartContext';
 import { CartPanel } from '../cart/CartPanel';
+import { useVoice } from './useVoice';
 
 interface ToolTraceItem {
   id: string;
@@ -45,9 +46,9 @@ interface UIMessage {
 
 const STARTER_PROMPTS = [
   'Find vegetarian restaurants in Bengaluru under ₹300',
+  'Bhai kuch spicy veg order kar do 300 ke andar, no peanuts',
   'Show me Jain-friendly dinner options',
-  'What is currently in my cart?',
-  'Recommend North Indian dishes rated above 4.0',
+  'Kuch halka aur tasty suggest karo abhi ke liye',
 ];
 
 export function GeniePage() {
@@ -67,6 +68,16 @@ export function GeniePage() {
 
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const sendRef = useRef<(rawText: string) => Promise<void>>(async () => {});
+
+  const voice = useVoice({
+    onTranscript: (text, isFinal) => {
+      setInput(text);
+      if (isFinal) {
+        void sendRef.current(text);
+      }
+    },
+  });
 
   const scrollToBottom = useCallback(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -282,6 +293,9 @@ export function GeniePage() {
               warnings: doneData.safety_warnings || m.warnings,
               streaming: false,
             }));
+            if (voice.autoSpeak && doneData.reply) {
+              voice.speak(doneData.reply);
+            }
           },
         },
         controller.signal
@@ -301,6 +315,7 @@ export function GeniePage() {
       abortRef.current = null;
     }
   };
+  sendRef.current = sendMessage;
 
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -578,9 +593,20 @@ export function GeniePage() {
                   )}
 
                   {msg.role === 'assistant' && !msg.streaming && msg.model && (
-                    <span className="px-1 font-mono text-[10px] text-[var(--ink-muted)]">
-                      {msg.provider} · {msg.model}
-                    </span>
+                    <div className="flex items-center gap-2 px-1">
+                      <span className="font-mono text-[10px] text-[var(--ink-muted)]">
+                        {msg.provider} · {msg.model}
+                      </span>
+                      {voice.ttsSupported && msg.content && (
+                        <button
+                          type="button"
+                          onClick={() => (voice.speaking ? voice.stopSpeaking() : voice.speak(msg.content))}
+                          className="cursor-pointer rounded-full border border-[var(--border)] px-2 py-0.5 text-[10px] font-bold text-[var(--ink-secondary)] hover:border-[#FF5200] hover:text-[#FF5200]"
+                        >
+                          {voice.speaking ? 'Stop Audio' : 'Read Aloud'}
+                        </button>
+                      )}
+                    </div>
                   )}
                 </div>
               ))}
@@ -589,8 +615,43 @@ export function GeniePage() {
           )}
         </div>
 
-        {/* Composer */}
+        {/* Composer with Voice Ordering (EN / Hinglish) */}
         <div className="border-t border-[var(--border)] bg-[var(--bg)]/95 p-3 sm:p-4">
+          <div className="mx-auto mb-2 flex max-w-3xl flex-wrap items-center justify-between gap-2 text-[11px]">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => voice.setLang(voice.lang === 'en-IN' ? 'hi-IN' : 'en-IN')}
+                className="cursor-pointer rounded-full border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-0.5 font-bold text-[var(--ink-secondary)] transition hover:border-[#FF5200] hover:text-[#FF5200]"
+                title="Switch voice recognition & reply language"
+              >
+                Mic Lang: {voice.lang === 'en-IN' ? 'English (IN)' : 'Hinglish / Hindi'}
+              </button>
+              {voice.ttsSupported && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (voice.autoSpeak) voice.stopSpeaking();
+                    voice.setAutoSpeak((v) => !v);
+                  }}
+                  className={cn(
+                    'cursor-pointer rounded-full border px-2.5 py-0.5 font-bold transition',
+                    voice.autoSpeak
+                      ? 'border-[#1BA672] bg-[var(--accent-soft)] text-[#1BA672]'
+                      : 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink-secondary)]'
+                  )}
+                >
+                  Auto-Speak: {voice.autoSpeak ? 'ON' : 'OFF'}
+                </button>
+              )}
+            </div>
+            {voice.listening && (
+              <span className="animate-pulse font-bold text-[#FF5200]">Listening... speak your order</span>
+            )}
+            {voice.voiceError && (
+              <span className="font-semibold text-[var(--danger)]">{voice.voiceError}</span>
+            )}
+          </div>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -603,9 +664,25 @@ export function GeniePage() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={onKeyDown}
-              placeholder="Ask Genie for restaurants, dietary filters, cart updates..."
+              placeholder={
+                voice.lang === 'hi-IN'
+                  ? 'Speak or type in Hinglish (e.g. "kuch spicy veg 300 ke andar")...'
+                  : 'Ask Genie for restaurants, dietary filters, cart updates...'
+              }
               className="thin-scroll max-h-32 flex-1 resize-none bg-transparent px-2.5 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:outline-none"
             />
+            {voice.sttSupported && !streaming && (
+              <Button
+                type="button"
+                variant={voice.listening ? 'primary' : 'secondary'}
+                size="sm"
+                onClick={() => (voice.listening ? voice.stopListening() : voice.startListening())}
+                aria-label={voice.listening ? 'Stop voice input' : 'Start voice input'}
+                className={cn('h-9 shrink-0 rounded-xl px-2.5 text-xs font-bold', voice.listening && 'animate-pulse')}
+              >
+                {voice.listening ? 'Stop Mic' : 'Mic'}
+              </Button>
+            )}
             {streaming ? (
               <Button
                 type="button"

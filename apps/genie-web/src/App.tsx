@@ -13,6 +13,7 @@ import { RestaurantDetailPage } from './features/menu/RestaurantDetailPage';
 import { OrdersPage } from './features/orders/OrdersPage';
 import { ProfilePage } from './features/profile/ProfilePage';
 import { ExplorePage } from './features/restaurants/ExplorePage';
+import { GroupOrderPage } from './features/group/GroupOrderPage';
 
 function Protected({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, initializing } = useAuth();
@@ -50,6 +51,15 @@ function AppRoutes() {
     return (
       <AppShell>
         <RestaurantDetailPage restaurantId={decodeURIComponent(restMatch[1])} />
+      </AppShell>
+    );
+  }
+
+  const groupMatch = pathname.match(/^\/group\/([^/]+)$/);
+  if (groupMatch) {
+    return (
+      <AppShell>
+        <GroupOrderPage shareCode={decodeURIComponent(groupMatch[1])} />
       </AppShell>
     );
   }

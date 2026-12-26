@@ -7,6 +7,9 @@ import type {
   ConversationSummaryResponse,
   DietaryPreference,
   DishListResponse,
+  GroupOrderDetailDTO,
+  GroupOrderMergeResult,
+  GroupOrderSummaryDTO,
   InferenceStatusResponse,
   MenuResponse,
   OrderDetailResponse,
@@ -16,6 +19,7 @@ import type {
   PaginatedResponse,
   RestaurantDetail,
   RestaurantSummary,
+  SuggestionsResponse,
   TokenResponse,
   UserAllergensResponse,
   UserProfileResponse,
@@ -391,4 +395,44 @@ export const api = {
     }
     if (buffer.trim()) dispatch(buffer);
   },
+
+  // Bonus: Time-of-day & weather suggestions
+  getSuggestions: (city: string, diet?: string, signal?: AbortSignal) =>
+    request<SuggestionsResponse>('/api/suggestions', {
+      params: { city, diet, limit: 8 },
+      signal,
+    }),
+
+  // Bonus: Shared Group Orders
+  createGroupOrder: (payload: { title: string; restaurant_id?: string | null }) =>
+    request<GroupOrderDetailDTO>('/api/group-orders', {
+      method: 'POST',
+      body: { title: payload.title, ...(payload.restaurant_id ? { restaurant_id: payload.restaurant_id } : {}) },
+    }),
+  listGroupOrders: (signal?: AbortSignal) =>
+    request<GroupOrderSummaryDTO[]>('/api/group-orders', { signal }),
+  getGroupOrder: (shareCode: string, signal?: AbortSignal) =>
+    request<GroupOrderDetailDTO>(`/api/group-orders/${encodeURIComponent(shareCode)}`, { signal }),
+  addGroupOrderItem: (
+    shareCode: string,
+    payload: { participant_name: string; dish_id: string; quantity?: number }
+  ) =>
+    request<GroupOrderDetailDTO>(`/api/group-orders/${encodeURIComponent(shareCode)}/items`, {
+      method: 'POST',
+      body: { participant_name: payload.participant_name, dish_id: payload.dish_id, quantity: payload.quantity ?? 1 },
+    }),
+  removeGroupOrderItem: (shareCode: string, itemId: string) =>
+    request<GroupOrderDetailDTO>(
+      `/api/group-orders/${encodeURIComponent(shareCode)}/items/${encodeURIComponent(itemId)}`,
+      { method: 'DELETE' }
+    ),
+  closeGroupOrder: (shareCode: string) =>
+    request<GroupOrderDetailDTO>(`/api/group-orders/${encodeURIComponent(shareCode)}/close`, {
+      method: 'POST',
+    }),
+  mergeGroupOrderToCart: (shareCode: string) =>
+    request<GroupOrderMergeResult>(
+      `/api/group-orders/${encodeURIComponent(shareCode)}/merge-to-cart`,
+      { method: 'POST' }
+    ),
 };

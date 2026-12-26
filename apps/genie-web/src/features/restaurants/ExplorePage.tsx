@@ -15,7 +15,7 @@ import {
   SwiggyStarRating,
 } from '../../components/ui/Primitives';
 import { api, ApiError } from '../../services/api';
-import type { DishItem, PaginationMeta, RestaurantSummary } from '../../types/api';
+import type { DishItem, PaginationMeta, RestaurantSummary, SuggestionsResponse } from '../../types/api';
 import {
   CANONICAL_ALLERGENS,
   CITIES,
@@ -59,8 +59,19 @@ export function ExplorePage() {
   const [allergenDisclaimer, setAllergenDisclaimer] = useState('');
   const [fallbackRestaurants, setFallbackRestaurants] = useState<RestaurantSummary[]>([]);
   const [fallbackDishes, setFallbackDishes] = useState<DishItem[]>([]);
+  const [suggestions, setSuggestions] = useState<SuggestionsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const targetCity = city || selectedCity || 'Bengaluru';
+    const controller = new AbortController();
+    api
+      .getSuggestions(targetCity, diet || undefined, controller.signal)
+      .then(setSuggestions)
+      .catch(() => setSuggestions(null));
+    return () => controller.abort();
+  }, [city, selectedCity, diet]);
 
   useEffect(() => {
     setPage(1);
@@ -240,6 +251,83 @@ export function ExplorePage() {
           className="h-[52px] w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] pl-12 pr-4 text-[15px] font-semibold text-[var(--ink)] placeholder:font-medium placeholder:text-[var(--ink-muted)] focus:border-[#FF5200] focus:outline-none"
         />
       </div>
+
+      {/* Bonus: Live Time-of-Day & Weather Suggestions */}
+      {suggestions && suggestions.items.length > 0 && !query.trim() && (
+        <section className="mt-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-full bg-[var(--brand-soft)] px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-[#FF5200]">
+                  {suggestions.time_slot} · {suggestions.local_time_ist}
+                </span>
+                <span className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--ink-secondary)]">
+                  {suggestions.weather.temperature_c !== null
+                    ? `${suggestions.weather.temperature_c}°C · ${suggestions.weather.condition}`
+                    : suggestions.weather.condition}
+                </span>
+              </div>
+              <h2 className="mt-1.5 text-lg font-extrabold text-[var(--ink)]">
+                {suggestions.headline}
+              </h2>
+              <p className="text-xs text-[var(--ink-muted)]">{suggestions.reason}</p>
+            </div>
+            <Link
+              to="/genie"
+              className="shrink-0 rounded-full border border-[#FF5200]/40 px-3.5 py-1.5 text-xs font-extrabold text-[#FF5200] transition hover:bg-[#FF5200] hover:text-white"
+            >
+              Ask Genie
+            </Link>
+          </div>
+          <div className="no-scrollbar mt-4 flex gap-3 overflow-x-auto pb-1">
+            {suggestions.items.map((item) => (
+              <div
+                key={item.id}
+                className="flex w-[210px] shrink-0 flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg)]"
+              >
+                <img
+                  src={dishImage(item.name, item.cuisine)}
+                  alt={item.name}
+                  loading="lazy"
+                  className="h-24 w-full object-cover"
+                />
+                <div className="flex flex-1 flex-col justify-between p-2.5">
+                  <div>
+                    <div className="flex items-center gap-1">
+                      <DietBadge vegType={item.veg_type} jainFriendly={item.jain_friendly} />
+                      <span className="truncate text-xs font-extrabold text-[var(--ink)]">
+                        {item.name}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 truncate text-[11px] text-[var(--ink-muted)]">
+                      {item.restaurant_name} · ★ {item.rating}
+                    </p>
+                  </div>
+                  <div className="mt-2 flex items-center justify-between">
+                    <span className="text-xs font-extrabold text-[var(--ink)]">
+                      {formatINR(item.price_inr)}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={mutating}
+                      onClick={() => {
+                        if (!isAuthenticated) {
+                          navigate('/login');
+                          return;
+                        }
+                        void addItem(item.id, 1);
+                      }}
+                      className="cursor-pointer rounded-md border border-[#1BA672]/40 px-2.5 py-0.5 text-[11px] font-extrabold text-[#1BA672] transition hover:bg-[#1BA672] hover:text-white disabled:opacity-50"
+                    >
+                      ADD
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Swiggy underlined tabs */}
       <div className="mt-6 flex items-center justify-between border-b border-[var(--border)]">

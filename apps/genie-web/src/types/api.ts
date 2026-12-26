@@ -364,3 +364,89 @@ export interface InferenceStatusResponse {
   detail: string | null;
   quota_remaining: string;
 }
+
+export interface WeatherInfo {
+  temperature_c: number | null;
+  condition: string;
+  is_rainy: boolean;
+  is_hot: boolean;
+  is_cool: boolean;
+  source: string;
+}
+
+export interface SuggestionDish {
+  id: string;
+  name: string;
+  restaurant_id: string;
+  restaurant_name: string;
+  restaurant_city: string;
+  cuisine: string;
+  price_inr: number;
+  rating: string;
+  veg_type: string;
+  jain_friendly: boolean | null;
+  spice_level: number | null;
+  prep_minutes: number;
+  allergens: string[];
+  allergens_known: boolean;
+}
+
+export interface SuggestionsResponse {
+  city: string;
+  time_slot: string;
+  local_time_ist: string;
+  weather: WeatherInfo;
+  headline: string;
+  reason: string;
+  suggested_cuisines: string[];
+  items: SuggestionDish[];
+}
+
+export interface GroupOrderItemDTO {
+  id: string;
+  participant_name: string;
+  dish_id: string;
+  dish_name: string;
+  veg_type: string;
+  jain_friendly: boolean | null;
+  quantity: number;
+  unit_price_inr: number;
+  line_total_inr: number;
+  created_at: string;
+}
+
+export interface GroupOrderSummaryDTO {
+  id: string;
+  share_code: string;
+  share_path: string;
+  title: string;
+  status: 'OPEN' | 'LOCKED' | 'CLOSED' | string;
+  restaurant_id: string | null;
+  restaurant_name: string | null;
+  restaurant_city: string | null;
+  item_count: number;
+  subtotal_inr: number;
+  created_at: string;
+  expires_at: string;
+}
+
+export interface GroupOrderDetailDTO extends GroupOrderSummaryDTO {
+  host_name: string;
+  is_host: boolean;
+  is_expired: boolean;
+  participants: string[];
+  items: GroupOrderItemDTO[];
+}
+
+export interface GroupOrderMergeResult {
+  share_code: string;
+  status: string;
+  merged_count: number;
+  skipped: Array<{
+    participant_name: string;
+    dish_id: string;
+    dish_name: string;
+    reason: string;
+  }>;
+  cart_total_inr: number;
+}

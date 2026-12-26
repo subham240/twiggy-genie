@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useRouter } from '../../app/router';
+import { useToast } from '../../app/toast';
 import { AlertTriangleIcon, SearchIcon } from '../../components/ui/Icons';
 import {
   DietBadge,
@@ -23,8 +24,39 @@ import { useCart } from '../cart/CartContext';
 
 export function RestaurantDetailPage({ restaurantId }: { restaurantId: string }) {
   const { navigate } = useRouter();
-  const { isAuthenticated, defaultAddress } = useAuth();
+  const { push } = useToast();
+  const { isAuthenticated, defaultAddress, user } = useAuth();
   const { addItem, mutating, cart, updateQuantity } = useCart();
+  const [creatingGroup, setCreatingGroup] = useState(false);
+
+  const handleStartGroupOrder = async (restName: string) => {
+    if (!isAuthenticated) {
+      navigate('/login');
+      return;
+    }
+    setCreatingGroup(true);
+    try {
+      const hostFirst = user?.full_name?.split(' ')[0] || 'Friends';
+      const created = await api.createGroupOrder({
+        title: `${hostFirst}'s ${restName} Group Order`,
+        restaurant_id: restaurantId,
+      });
+      push({
+        tone: 'success',
+        title: 'Group link created!',
+        description: 'Share the link so friends can add items.',
+      });
+      navigate(`/group/${created.share_code}`);
+    } catch (err) {
+      push({
+        tone: 'error',
+        title: 'Could not start group order',
+        description: err instanceof ApiError ? err.message : 'Please try again.',
+      });
+    } finally {
+      setCreatingGroup(false);
+    }
+  };
 
   const [restaurant, setRestaurant] = useState<RestaurantDetail | null>(null);
   const [items, setItems] = useState<DishItem[]>([]);
@@ -120,10 +152,22 @@ export function RestaurantDetailPage({ restaurantId }: { restaurantId: string })
       {/* Iconic Swiggy rounded info summary card with vertical dot timeline */}
       <div className="mt-4 rounded-[20px] bg-gradient-to-b from-transparent to-[var(--bg-subtle)] p-4 pt-0">
         <div className="rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[0_8px_24px_-12px_rgba(2,6,12,0.16)]">
-          <div className="flex flex-wrap items-center gap-2 text-[15px] font-extrabold text-[var(--ink)]">
-            <SwiggyStarRating rating={restaurant.rating} size="md" />
-            <span className="text-[var(--ink-muted)]">·</span>
-            <span>{formatPriceBand(restaurant.price_band)} price band</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[15px] font-extrabold text-[var(--ink)]">
+            <div className="flex flex-wrap items-center gap-2">
+              <SwiggyStarRating rating={restaurant.rating} size="md" />
+              <span className="text-[var(--ink-muted)]">·</span>
+              <span>{formatPriceBand(restaurant.price_band)} price band</span>
+            </div>
+            {restaurant.is_open && (
+              <button
+                type="button"
+                disabled={creatingGroup}
+                onClick={() => void handleStartGroupOrder(restaurant.name)}
+                className="cursor-pointer rounded-full border border-[#FF5200]/40 bg-[var(--brand-soft)] px-3.5 py-1.5 text-xs font-extrabold text-[#FF5200] transition hover:bg-[#FF5200] hover:text-white disabled:opacity-50"
+              >
+                {creatingGroup ? 'Creating...' : 'Start Group Order'}
+              </button>
+            )}
           </div>
 
           <Link
