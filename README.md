@@ -141,7 +141,18 @@ Verified live with the official Python MCP SDK v2 (`streamable_http_client`) **w
 | **M6** | Evals (reproducible script running `>= 25` of 40 sample intents end to end with task success, violations, tool calls, latency, cost) | Implemented & verified live (`26/26`) |
 | **G1** | Streaming replies (SSE) with readable tool-call trace | Implemented (`/api/agent/chat/stream` + Genie UI) |
 | **G2 / G3** | Preference memory from past orders / live order-status push into chat | Not yet implemented |
-| **Bonus** | Voice ordering, Hinglish, group orders, time/weather suggestions | Not yet implemented |
+| **Bonus** | Voice ordering (speech in/out), Hinglish, group orders (shared link), time-of-day & weather suggestions | **All 4 implemented & live** *(see Bonus Features section below)* |
+
+---
+
+## Bonus Features (All 4 Live, ₹0/month)
+
+| Feature | How It Works | Live Verification |
+|---|---|---|
+| **Voice ordering (speech in & out)** | Browser-native Web Speech API in [useVoice.ts](apps/genie-web/src/features/genie/useVoice.ts) — mic button, `English (IN)` / `Hinglish / Hindi` (`en-IN` / `hi-IN`) switcher, `Auto-Speak` toggle, and per-reply `Read Aloud` TTS (`speechSynthesis`). Zero paid APIs. | Built & shipped in Genie chat (`/genie`) |
+| **Hinglish support** | Rule 12 in `SYSTEM_PROMPT` ([context_manager.py](agent/core/context_manager.py)) + Hinglish high-value confirmation cues (`haan`, `pakka`, `kar do`) in [tool_policy.py](agent/safety/tool_policy.py) while keeping all diet, allergen, and `> ₹2,000` checks enforced in code. | Live `POST /api/agent/chat` replied in Hinglish with spicy veg dishes under ₹300, no peanuts |
+| **Group orders (shared link)** | PostgreSQL tables (`group_orders`, `group_order_items`, migration `0005_group_orders`), host endpoints + public friend join at `/group/{share_code}` (no account required, single-restaurant lock, DB-authoritative prices, 8s auto-refresh). Host merge calls `CartService.add_item()` so host diet/allergen guardrails skip unsafe friend items. | Live `POST` create (`201`) → friend join (`200`) → merge skipped Rahul's `D0002` non-veg dish for a `veg` host (`merged_count: 1`, `LOCKED`) → close (`200`) |
+| **Time-of-day & weather suggestions** | `GET /api/suggestions?city=...` combines IST meal windows (`Breakfast`, `Lunch`, `Evening Snacks`, `Dinner`, `Late Night`) with **Open-Meteo** live city weather (no API key; graceful time-only fallback) and queries real open-restaurant dishes from PostgreSQL, rendered on `/explore`. | Live `GET /api/suggestions?city=Bengaluru&diet=veg` returned `200`, `24.6°C · Partly cloudy · Dinner 20:07 IST`, real Neon dishes |
 
 ---
 

@@ -123,6 +123,7 @@ def _resolve_optional_user(
 def _load_group_order(session: Session, share_code: str) -> GroupOrder:
     stmt = (
         select(GroupOrder)
+        .execution_options(populate_existing=True)
         .options(
             joinedload(GroupOrder.host),
             joinedload(GroupOrder.restaurant),
