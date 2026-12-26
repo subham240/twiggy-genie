@@ -14,6 +14,7 @@ import {
   CUISINES,
   cuisineImage,
   formatPriceBand,
+  restaurantImage,
 } from '../../utils/format';
 import { useAuth } from '../auth/AuthContext';
 
@@ -347,10 +348,15 @@ export function SwiggyRestaurantCard({
       {/* Flat borderless rounded-2xl photo + iconic dark bottom scrim label */}
       <div className="relative aspect-[16/11] w-full overflow-hidden rounded-2xl bg-[var(--bg-subtle)]">
         <img
-          src={cuisineImage(rest.cuisine)}
+          src={restaurantImage(rest.id, rest.cuisine)}
           alt={rest.name}
           loading="lazy"
           className={`h-full w-full object-cover ${!rest.is_open ? 'grayscale opacity-75' : ''}`}
+          onError={(e) => {
+            const img = e.currentTarget;
+            const fallback = cuisineImage(rest.cuisine);
+            if (!img.src.endsWith(fallback)) img.src = fallback;
+          }}
         />
         <div className="swiggy-card-scrim absolute inset-x-0 bottom-0 flex h-[81px] items-end px-3 pb-2.5">
           <p className="truncate text-[18px] font-black uppercase tracking-tight text-white">

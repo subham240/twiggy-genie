@@ -77,6 +77,156 @@ export function formatRelativeDate(iso: string): string {
   }
 }
 
+const DISH_IMAGE_BY_BASE: Record<string, string> = {
+  'egg biryani': '/images/dishes/egg-biryani.jpg',
+  'hyderabadi chicken biryani': '/images/dishes/hyderabadi-chicken-biryani.jpg',
+  'mutton biryani': '/images/dishes/mutton-biryani.jpg',
+  'paneer biryani': '/images/dishes/paneer-biryani.jpg',
+  'veg dum biryani': '/images/dishes/veg-dum-biryani.jpg',
+  'chilli paneer': '/images/dishes/chilli-paneer.jpg',
+  'egg fried rice': '/images/dishes/egg-fried-rice.jpg',
+  'kung pao chicken': '/images/dishes/kung-pao-chicken.jpg',
+  'schezwan fried rice': '/images/dishes/schezwan-fried-rice.jpg',
+  'veg hakka noodles': '/images/dishes/veg-hakka-noodles.jpg',
+  'veg manchurian': '/images/dishes/veg-manchurian.jpg',
+  'chocolate brownie': '/images/dishes/chocolate-brownie.jpg',
+  'fruit custard': '/images/dishes/fruit-custard.jpg',
+  'gulab jamun': '/images/dishes/gulab-jamun.jpg',
+  'peanut chikki': '/images/dishes/peanut-chikki.jpg',
+  'rasmalai': '/images/dishes/rasmalai.jpg',
+  'grilled chicken bowl': '/images/dishes/grilled-chicken-bowl.jpg',
+  'millet khichdi': '/images/dishes/millet-khichdi.jpg',
+  'paneer tikka salad': '/images/dishes/paneer-tikka-salad.jpg',
+  'quinoa salad': '/images/dishes/quinoa-salad.jpg',
+  'sprouts chaat': '/images/dishes/sprouts-chaat.jpg',
+  'aloo paratha': '/images/dishes/aloo-paratha.jpg',
+  'butter chicken': '/images/dishes/butter-chicken.jpg',
+  'chole bhature': '/images/dishes/chole-bhature.jpg',
+  'dal makhani': '/images/dishes/dal-makhani.jpg',
+  'jeera rice': '/images/dishes/jeera-rice.jpg',
+  'kadai paneer': '/images/dishes/kadai-paneer.jpg',
+  'paneer butter masala': '/images/dishes/paneer-butter-masala.jpg',
+  'rogan josh': '/images/dishes/rogan-josh.jpg',
+  'crab masala': '/images/dishes/crab-masala.jpg',
+  'fish fry': '/images/dishes/fish-fry.jpg',
+  'prawn curry': '/images/dishes/prawn-curry.jpg',
+  'veg thali (coastal)': '/images/dishes/veg-thali-coastal.jpg',
+  'chettinad chicken': '/images/dishes/chettinad-chicken.jpg',
+  'idli sambar': '/images/dishes/idli-sambar.jpg',
+  'lemon rice': '/images/dishes/lemon-rice.jpg',
+  'masala dosa': '/images/dishes/masala-dosa.jpg',
+  'medu vada': '/images/dishes/medu-vada.jpg',
+  'mysore masala dosa': '/images/dishes/mysore-masala-dosa.jpg',
+  'rava upma': '/images/dishes/rava-upma.jpg',
+  'bhel puri': '/images/dishes/bhel-puri.jpg',
+  'chicken kathi roll': '/images/dishes/chicken-kathi-roll.jpg',
+  'dabeli': '/images/dishes/dabeli.jpg',
+  'pani puri': '/images/dishes/pani-puri.jpg',
+  'pav bhaji': '/images/dishes/pav-bhaji.jpg',
+  'vada pav': '/images/dishes/vada-pav.jpg',
+};
+
+const CUISINE_IMAGE_POOLS: Record<string, string[]> = {
+  biryani: [
+    '/images/cuisine-biryani.jpg',
+    '/images/dishes/hyderabadi-chicken-biryani.jpg',
+    '/images/dishes/mutton-biryani.jpg',
+    '/images/dishes/egg-biryani.jpg',
+    '/images/dishes/paneer-biryani.jpg',
+    '/images/dishes/veg-dum-biryani.jpg',
+  ],
+  chinese: [
+    '/images/cuisine-chinese.jpg',
+    '/images/dishes/veg-hakka-noodles.jpg',
+    '/images/dishes/veg-manchurian.jpg',
+    '/images/dishes/chilli-paneer.jpg',
+    '/images/dishes/kung-pao-chicken.jpg',
+    '/images/dishes/schezwan-fried-rice.jpg',
+    '/images/dishes/egg-fried-rice.jpg',
+  ],
+  desserts: [
+    '/images/cuisine-desserts.jpg',
+    '/images/dishes/gulab-jamun.jpg',
+    '/images/dishes/rasmalai.jpg',
+    '/images/dishes/chocolate-brownie.jpg',
+    '/images/dishes/fruit-custard.jpg',
+    '/images/dishes/peanut-chikki.jpg',
+  ],
+  healthy: [
+    '/images/cuisine-healthy.jpg',
+    '/images/dishes/paneer-tikka-salad.jpg',
+    '/images/dishes/sprouts-chaat.jpg',
+    '/images/dishes/quinoa-salad.jpg',
+    '/images/dishes/grilled-chicken-bowl.jpg',
+    '/images/dishes/millet-khichdi.jpg',
+  ],
+  'north indian': [
+    '/images/cuisine-north-indian.jpg',
+    '/images/dishes/butter-chicken.jpg',
+    '/images/dishes/paneer-butter-masala.jpg',
+    '/images/dishes/chole-bhature.jpg',
+    '/images/dishes/dal-makhani.jpg',
+    '/images/dishes/aloo-paratha.jpg',
+    '/images/dishes/kadai-paneer.jpg',
+    '/images/dishes/rogan-josh.jpg',
+  ],
+  seafood: [
+    '/images/cuisine-seafood.jpg',
+    '/images/dishes/fish-fry.jpg',
+    '/images/dishes/prawn-curry.jpg',
+    '/images/dishes/crab-masala.jpg',
+    '/images/dishes/veg-thali-coastal.jpg',
+  ],
+  'south indian': [
+    '/images/cuisine-south-indian.jpg',
+    '/images/dishes/mysore-masala-dosa.jpg',
+    '/images/dishes/masala-dosa.jpg',
+    '/images/dishes/idli-sambar.jpg',
+    '/images/dishes/medu-vada.jpg',
+    '/images/dishes/lemon-rice.jpg',
+    '/images/dishes/rava-upma.jpg',
+    '/images/dishes/chettinad-chicken.jpg',
+  ],
+  'street food': [
+    '/images/cuisine-street-food.jpg',
+    '/images/dishes/pani-puri.jpg',
+    '/images/dishes/vada-pav.jpg',
+    '/images/dishes/pav-bhaji.jpg',
+    '/images/dishes/bhel-puri.jpg',
+    '/images/dishes/dabeli.jpg',
+    '/images/dishes/chicken-kathi-roll.jpg',
+  ],
+};
+
+function stableHash(input: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < input.length; i += 1) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return Math.abs(h);
+}
+
+export function dishImage(dishName: string, cuisine: string): string {
+  const base = (dishName || '')
+    .replace(/\s*\((regular|large|combo|special)\)\s*$/i, '')
+    .trim()
+    .toLowerCase();
+  if (DISH_IMAGE_BY_BASE[base]) return DISH_IMAGE_BY_BASE[base];
+  for (const [key, url] of Object.entries(DISH_IMAGE_BY_BASE)) {
+    if (base.includes(key)) return url;
+  }
+  return cuisineImage(cuisine);
+}
+
+export function restaurantImage(restaurantId: string, cuisine: string): string {
+  const key = (cuisine || '').trim().toLowerCase();
+  const pool = CUISINE_IMAGE_POOLS[key];
+  if (!pool || pool.length === 0) return cuisineImage(cuisine);
+  const idx = stableHash(`${restaurantId}:${key}`) % pool.length;
+  return pool[idx];
+}
+
 export function cuisineImage(cuisine: string): string {
   const key = (cuisine || '').toLowerCase();
   if (key.includes('biryani')) return '/images/cuisine-biryani.jpg';

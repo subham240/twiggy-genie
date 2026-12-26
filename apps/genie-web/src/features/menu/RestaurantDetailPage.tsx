@@ -13,6 +13,7 @@ import type { DishItem, RestaurantDetail } from '../../types/api';
 import {
   cn,
   cuisineImage,
+  dishImage,
   formatINR,
   formatPriceBand,
   spiceLabel,
@@ -297,10 +298,15 @@ export function RestaurantDetailPage({ restaurantId }: { restaurantId: string })
                 {/* Right thumbnail + iconic overlapping bottom-center white ADD / green stepper */}
                 <div className="relative shrink-0 pb-4">
                   <img
-                    src={cuisineImage(dish.cuisine)}
+                    src={dishImage(dish.name, dish.cuisine)}
                     alt={dish.name}
                     loading="lazy"
                     className="h-[132px] w-[148px] rounded-2xl object-cover shadow-xs sm:h-[144px] sm:w-[156px]"
+                    onError={(e) => {
+                      const img = e.currentTarget;
+                      const fallback = cuisineImage(dish.cuisine);
+                      if (!img.src.endsWith(fallback)) img.src = fallback;
+                    }}
                   />
 
                   {inCart ? (

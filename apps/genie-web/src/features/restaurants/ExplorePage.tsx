@@ -22,6 +22,7 @@ import {
   CUISINES,
   cn,
   cuisineImage,
+  dishImage,
   formatINR,
   spiceLabel,
 } from '../../utils/format';
@@ -56,6 +57,8 @@ export function ExplorePage() {
   const [dishes, setDishes] = useState<DishItem[]>([]);
   const [dishMeta, setDishMeta] = useState<PaginationMeta | null>(null);
   const [allergenDisclaimer, setAllergenDisclaimer] = useState('');
+  const [fallbackRestaurants, setFallbackRestaurants] = useState<RestaurantSummary[]>([]);
+  const [fallbackDishes, setFallbackDishes] = useState<DishItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -81,9 +84,29 @@ export function ExplorePage() {
           },
           controller.signal
         )
-        .then((res) => {
+        .then(async (res) => {
           setRestaurants(res.items);
           setRestMeta(res.pagination);
+          // Avoid dead-end empty boxes when a city lacks the chosen cuisine: show real matches from other cities.
+          if (res.items.length === 0 && city && cuisine) {
+            try {
+              const fb = await api.listRestaurants(
+                {
+                  cuisine,
+                  min_rating: minRating ? Number(minRating) : undefined,
+                  is_open: onlyOpen ? true : undefined,
+                  page: 1,
+                  page_size: 16,
+                },
+                controller.signal
+              );
+              setFallbackRestaurants(fb.items);
+            } catch {
+              setFallbackRestaurants([]);
+            }
+          } else {
+            setFallbackRestaurants([]);
+          }
         })
         .catch((err) => {
           if (err instanceof DOMException && err.name === 'AbortError') return;
@@ -108,10 +131,34 @@ export function ExplorePage() {
           },
           controller.signal
         )
-        .then((res) => {
+        .then(async (res) => {
           setDishes(res.items);
           setDishMeta(res.pagination);
           setAllergenDisclaimer(res.allergen_disclaimer);
+          if (res.items.length === 0 && city && cuisine) {
+            try {
+              const fb = await api.listDishes(
+                {
+                  cuisine,
+                  dietary: diet === 'veg' || diet === 'nonveg' ? diet : undefined,
+                  is_vegetarian: diet === 'veg' ? true : undefined,
+                  jain_friendly: diet === 'jain' ? true : undefined,
+                  max_price: maxPrice ? Number(maxPrice) : undefined,
+                  max_spice: maxSpice !== '' ? Number(maxSpice) : undefined,
+                  exclude_allergens: excludeAllergens.length > 0 ? excludeAllergens : undefined,
+                  only_open_restaurants: onlyOpen ? true : undefined,
+                  page: 1,
+                  page_size: 24,
+                },
+                controller.signal
+              );
+              setFallbackDishes(fb.items);
+            } catch {
+              setFallbackDishes([]);
+            }
+          } else {
+            setFallbackDishes([]);
+          }
         })
         .catch((err) => {
           if (err instanceof DOMException && err.name === 'AbortError') return;
@@ -454,12 +501,35 @@ export function ExplorePage() {
           <ErrorState message={error} onRetry={fetchData} />
         ) : tab === 'restaurants' ? (
           visibleRestaurants.length === 0 ? (
-            <EmptyState
-              icon={<SearchIcon className="h-6 w-6" />}
-              title="No restaurants found"
-              description="Try another city, cuisine, or clear your filters."
-              action={<Button variant="secondary" size="sm" onClick={resetFilters}>Clear filters</Button>}
-            />
+            fallbackRestaurants.length > 0 ? (
+              <div className="space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#FF5200]/25 bg-[var(--brand-soft)] px-5 py-4">
+                  <div>
+                    <p className="text-sm font-extrabold text-[var(--ink)]">
+                      No {cuisine} restaurants in {city} right now
+                    </p>
+                    <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
+                      Showing {fallbackRestaurants.length} real {cuisine} restaurant{fallbackRestaurants.length === 1 ? '' : 's'} from other cities ({Array.from(new Set(fallbackRestaurants.map((r) => r.city))).join(', ')}).
+                    </p>
+                  </div>
+                  <Button variant="secondary" size="sm" onClick={() => setCity('')}>
+                    Browse all cities
+                  </Button>
+                </div>
+                <div className="grid grid-cols-1 gap-x-7 gap-y-9 sm:grid-cols-2 lg:grid-cols-4">
+                  {fallbackRestaurants.map((rest) => (
+                    <SwiggyRestaurantCard key={rest.id} rest={rest} />
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <EmptyState
+                icon={<SearchIcon className="h-6 w-6" />}
+                title="No restaurants found"
+                description="Try another city, cuisine, or clear your filters."
+                action={<Button variant="secondary" size="sm" onClick={resetFilters}>Clear filters</Button>}
+              />
+            )
           ) : (
             <div className="grid grid-cols-1 gap-x-7 gap-y-9 sm:grid-cols-2 lg:grid-cols-4">
               {visibleRestaurants.map((rest) => (
@@ -468,12 +538,72 @@ export function ExplorePage() {
             </div>
           )
         ) : visibleDishes.length === 0 ? (
-          <EmptyState
-            icon={<SearchIcon className="h-6 w-6" />}
-            title="No dishes found"
-            description="No dishes matched your dietary, allergen, spice, or price filters."
-            action={<Button variant="secondary" size="sm" onClick={resetFilters}>Clear filters</Button>}
-          />
+          fallbackDishes.length > 0 ? (
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#FF5200]/25 bg-[var(--brand-soft)] px-5 py-4">
+                <div>
+                  <p className="text-sm font-extrabold text-[var(--ink)]">
+                    No {cuisine} dishes matching your filters in {city}
+                  </p>
+                  <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
+                    Showing real {cuisine} dishes from other cities ({Array.from(new Set(fallbackDishes.map((d) => d.restaurant_city))).join(', ')}).
+                  </p>
+                </div>
+                <Button variant="secondary" size="sm" onClick={() => setCity('')}>
+                  Browse all cities
+                </Button>
+              </div>
+              <div className="grid gap-5 md:grid-cols-2">
+                {fallbackDishes.map((dish) => (
+                  <div
+                    key={dish.id}
+                    className="flex items-start justify-between gap-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow-xs)]"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <Link
+                        to={`/restaurants/${dish.restaurant_id}`}
+                        className="mb-2 inline-block text-xs font-bold text-[var(--ink-muted)] hover:text-[#FF5200]"
+                      >
+                        By {dish.restaurant_name} · {dish.restaurant_city} →
+                      </Link>
+                      <div className="flex items-center gap-2">
+                        <DietBadge vegType={dish.veg_type} jainFriendly={dish.jain_friendly} />
+                      </div>
+                      <h3 className="mt-1.5 text-[17px] font-bold text-[var(--ink)]">{dish.name}</h3>
+                      <p className="tabular-nums mt-1 text-[15px] font-bold text-[var(--ink)]">
+                        {formatINR(dish.price_inr)}
+                      </p>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-[var(--ink-muted)]">
+                        <SwiggyStarRating rating={dish.rating} size="sm" />
+                        <span>· {spiceLabel(dish.spice_level)}</span>
+                        <span>· {dish.prep_minutes}m</span>
+                      </div>
+                    </div>
+                    <div className="relative shrink-0 pb-4">
+                      <img
+                        src={dishImage(dish.name, dish.cuisine)}
+                        alt={dish.name}
+                        loading="lazy"
+                        className="h-[118px] w-[132px] rounded-xl object-cover"
+                        onError={(e) => {
+                          const img = e.currentTarget;
+                          const fallback = cuisineImage(dish.cuisine);
+                          if (!img.src.endsWith(fallback)) img.src = fallback;
+                        }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <EmptyState
+              icon={<SearchIcon className="h-6 w-6" />}
+              title="No dishes found"
+              description="No dishes matched your dietary, allergen, spice, or price filters."
+              action={<Button variant="secondary" size="sm" onClick={resetFilters}>Clear filters</Button>}
+            />
+          )
         ) : (
           <div className="grid gap-5 md:grid-cols-2">
             {visibleDishes.map((dish) => (
@@ -514,10 +644,15 @@ export function ExplorePage() {
                 {/* Classic Swiggy floating ADD button over thumbnail */}
                 <div className="relative shrink-0 pb-4">
                   <img
-                    src={cuisineImage(dish.cuisine)}
+                    src={dishImage(dish.name, dish.cuisine)}
                     alt={dish.name}
                     loading="lazy"
                     className="h-[118px] w-[132px] rounded-xl object-cover"
+                    onError={(e) => {
+                      const img = e.currentTarget;
+                      const fallback = cuisineImage(dish.cuisine);
+                      if (!img.src.endsWith(fallback)) img.src = fallback;
+                    }}
                   />
                   <button
                     type="button"
