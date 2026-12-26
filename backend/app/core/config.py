@@ -75,7 +75,7 @@ class Settings(BaseSettings):
     local_ai_base_url: str = Field(default="http://127.0.0.1:11434/v1")
     local_ai_model: str = Field(default="qwen2.5:7b-instruct")
     ai_request_timeout: int = Field(default=90, ge=5, le=300)
-    ai_max_tool_rounds: int = Field(default=4, ge=1, le=12)
+    ai_max_tool_rounds: int = Field(default=6, ge=1, le=12)
     ai_max_output_tokens: int = Field(default=512, ge=64, le=8192)
     ai_max_retries: int = Field(default=2, ge=0, le=5)
     ai_context_max_messages: int = Field(default=20, ge=4, le=100)

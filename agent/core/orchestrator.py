@@ -391,7 +391,24 @@ class AgentOrchestrator:
                     )
                 )
         else:
-            final_text = (
+            synthesis = await self._provider.generate_turn(
+                system_prompt=ctx["system_prompt"],
+                messages=messages
+                + [
+                    ChatMessage(
+                        role="user",
+                        content=(
+                            "Summarize the verified tool results above clearly for the user "
+                            "without calling any more tools. If no safe matching option was "
+                            "found, refuse safely and explain why or suggest an alternative."
+                        ),
+                    )
+                ],
+                tools=[],
+                max_output_tokens=self._max_output_tokens,
+                timeout_seconds=self._timeout_seconds,
+            )
+            final_text = synthesis.text.strip() or (
                 "I reached the maximum number of tool steps for this request. "
                 "Please narrow your request or confirm the next step."
             )
@@ -544,10 +561,29 @@ class AgentOrchestrator:
                         )
                     )
             else:
-                final_text = (
+                synthesis = await self._provider.generate_turn(
+                    system_prompt=ctx["system_prompt"],
+                    messages=messages
+                    + [
+                        ChatMessage(
+                            role="user",
+                            content=(
+                                "Summarize the verified tool results above clearly for the user "
+                                "without calling any more tools. If no safe matching option was "
+                                "found, refuse safely and explain why or suggest an alternative."
+                            ),
+                        )
+                    ],
+                    tools=[],
+                    max_output_tokens=self._max_output_tokens,
+                    timeout_seconds=self._timeout_seconds,
+                )
+                final_text = synthesis.text.strip() or (
                     "I reached the maximum number of tool steps for this request. "
                     "Please narrow your request or confirm the next step."
                 )
+                if final_text:
+                    yield {"event": "text_delta", "data": {"delta": final_text}}
         except ProviderError as exc:
             yield {
                 "event": "error",
