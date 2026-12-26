@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "cd apps/genie-web && npm ci && npm run build",
+  "buildCommand": "cd apps/genie-web && npm ci && npm run build && cd ../.. && (python3 scripts/vercel_db_init.py || true)",
   "outputDirectory": "apps/genie-web/dist",
   "framework": null,
   "rewrites": [
