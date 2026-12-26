@@ -24,7 +24,14 @@ def main() -> int:
         print("[db_init] Not running on Vercel — skipping.")
         return 0
 
-    raw_url = (os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL") or "").strip()
+    # Prefer unpooled direct connection for Alembic DDL migrations, falling back to pooled URL
+    raw_url = (
+        os.environ.get("DATABASE_URL_UNPOOLED")
+        or os.environ.get("DATABASE_URL")
+        or os.environ.get("POSTGRES_URL_NON_POOLING")
+        or os.environ.get("POSTGRES_URL")
+        or ""
+    ).strip()
     if not raw_url:
         print("[db_init] No DATABASE_URL/POSTGRES_URL configured yet — skipping migration & seed.")
         return 0
