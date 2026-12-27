@@ -214,6 +214,32 @@ Full reports:
 
 ---
 
+## Test Logins & Evaluation Accounts
+
+No hardcoded shared password is checked into this public repository. Reviewers and automated graders can obtain an isolated account in either of two ways:
+
+1. **Instant API / MCP Test Token (recommended):** Call `POST /api/eval/token` with `{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}` (or click **Generate Test Token** on https://twiggy-genie-chi-bice.vercel.app/mcp-setup) to create a fresh isolated user and receive a signed Bearer JWT.
+2. **Web App Sign-Up:** Open https://twiggy-genie-chi-bice.vercel.app/register to register any email/password (hashed with Argon2id), configure dietary preferences/allergens/address in **Profile**, and sign in at `/login`.
+
+---
+
+## AI Usage Log
+
+This project was built across phases with AI coding-assistant support (Google Antigravity) while keeping architecture decisions, safety rules, live testing, and debugging grounded in verified runtime outputs:
+
+- **What AI helped accelerate:** Repository scaffolding, FastAPI/SQLAlchemy/Alembic boilerplate, MCP tool wrappers, React UI components, Wikimedia food-image matching scripts, multi-provider fallback adapters, and mocked pytest suites.
+- **What was caught & fixed by real live verification:**
+  1. `gemini-2.5-flash` returned HTTP `404` for new keys → switched default to `gemini-3.5-flash-lite` after probing `/models`.
+  2. Multi-round Gemini 3.5 tool calls failed HTTP `400` without `thought_signature` (`extra_content`) → preserved and replayed `extra_content` on `ToolCallRequest`.
+  3. Vercel `/mcp` crashed (`Task group is not initialized`) because `BearerJWTAuthMiddleware` stored the wrapped app on `self._app` → unwrapped in `backend/app/combined.py`.
+  4. M6 Run 1 (`23/26`) hit `ai_max_tool_rounds=4` mid-search → raised default to `6`, added a final no-tools synthesis turn and delivery-fee budget guidance (`26/26`, `0` violations).
+  5. Group order add-item lagged by 1 row due to SQLAlchemy identity-map caching → added `populate_existing=True`.
+  6. Asking Genie `"biriani"` failed without a dish query → added typo-tolerant `query` matching + cross-city availability reporting on `search_restaurants` and `get_menu`.
+  7. Earlier `RemoteInferenceProvider` only enforced API keys when `name == "remote"` → tightened to require keys for `gemini`, `nvidia`, `groq`, and `openrouter`.
+- **Runtime AI spending:** **₹0.00/month** across development and live testing (Gemini free tier + Groq free tier + OpenRouter `$0/$0`-verified free models; NVIDIA NIM free Developer Program gated off in production).
+
+---
+
 ## Local Development & Tests
 
 ```powershell

@@ -111,6 +111,31 @@ Phase 6 (Stages 6A–6C) added:
 
 Stage 6D (full React frontend chat/cart/ordering UI) and production cloud GPU deployment remain deferred pending explicit approval.
 
+## 7. Data Model Summary (PostgreSQL, Alembic `0001`–`0005`)
+
+| Domain | Tables | Key Relationships & Constraints |
+|---|---|---|
+| **Catalog** (`0001`) | `restaurants`, `dishes`, `allergens`, `dish_allergens` | Public codes (`R001`–`R120`, `D0001`–`D3000`); hidden internal surrogate PKs; normalized allergen M2M; `allergens_known` preserves unknown status |
+| **Auth & Profile** (`0002`) | `users`, `user_profiles`, `user_addresses`, `user_allergens` | Unique lowercase email; Argon2id password hash; `veg`/`nonveg`/`jain`/`eggetarian`; M2M user allergen restrictions; strict `user_id` ownership checks |
+| **Commerce & Checkout** (`0003`) | `carts`, `cart_items`, `orders`, `order_items`, `order_confirmations`, `order_events` | One active cart per user; authoritative DB prices; random single-use `confirmation_id` bound to user + cart + address + SHA-256 hash + expiry; `SELECT ... FOR UPDATE`; order audit trail |
+| **Agent Conversations** (`0004`) | `agent_conversations`, `agent_messages`, `agent_tool_invocations` | Per-user isolated chat history; SHA-256 `invocation_key` idempotency guard against duplicate tool mutations |
+| **Group Orders** (`0005`) | `group_orders`, `group_order_items` | Unguessable `share_code`; single-restaurant lock on first item; friend join without login; host merge runs through `CartService.add_item()` safety checks |
+
+## 8. Key Architecture Trade-offs
+
+| Decision | Chosen Approach | Trade-off Accepted |
+|---|---|---|
+| **Safety enforcement** | Deterministic Python + PostgreSQL checks (`CartService`, `OrderService`, `tool_policy.py`) | Slightly more code than prompt-only checks, in exchange for injection-proof allergen, diet, budget, and confirmation guarantees |
+| **Single combined serverless app** | FastAPI + MCP mounted together in `backend/app/combined.py` on Vercel Hobby | Cold starts and single-process memory limits, in exchange for ₹0/month 24×7 hosting and zero CORS/internal-hop latency |
+| **Multi-provider fallback & cache** | `Gemini → NVIDIA NIM (dev-gated) → Groq → OpenRouter Free ($0-verified)` with in-memory circuit breaker & TTL cache | Counters/cache reset on serverless cold starts (future upgrade: Upstash Redis), in exchange for ₹0 cost and resilience to HTTP 429/5xx |
+| **Frozen 8-tool MCP contract** | Exact contracted tool names (`search_restaurants` … `cancel_order`) with additive `query` parameter | No `remove_from_cart` MCP tool (users remove via UI or `DELETE /api/cart/items/{id}`), preserving strict grader compatibility |
+| **Typo-tolerant food search** | Spelling-variant SQL `ILIKE` + `difflib` fallback on distinct dish names | Works accurately for ~100–500 unique dish names with zero extra extensions; large catalogs (>50k dishes) should move to `pg_trgm` or vector search |
+| **Open-weight / NVIDIA licensing** | `NVIDIA_PRODUCTION_LICENSED=false` disables free Developer Program endpoints in production | One fewer fallback in production until commercially licensed, in exchange for strict licensing compliance |
+| **Real-time weather suggestions** | Keyless Open-Meteo API with 10-min cache + graceful IST time-only fallback | Occasional external timeout degrades to time-of-day only, keeping ₹0/month with no API key required |
+| **In-memory vs persistent voice** | Browser-native Web Speech API (`en-IN` / `hi-IN`) | Browser support varies (best in Chrome/Edge/Safari), in exchange for ₹0 cost and zero audio stored on servers |
+
+---
+
 Phase 7+ (Multi-Provider Cloud AI Upgrade) added:
 - Four-provider OpenAI-compatible chain managed by `FallbackManager` (`agent/providers/fallback_manager.py`):
   `Google Gemini` (`gemini-3.5-flash-lite`) → `NVIDIA NIM` (`nvidia/nemotron-3.5-lightning-30b-a3b`, gated off in `production` unless `NVIDIA_PRODUCTION_LICENSED=true`) → `Groq` (`qwen/qwen3.8-27b`) → `OpenRouter Free` (`openrouter/free`, strictly zero-cost verified before every call; paid & unverifiable pricing rejected).
