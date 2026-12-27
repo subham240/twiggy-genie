@@ -56,6 +56,7 @@ ALLOWED_ARGS_BY_TOOL: dict[str, frozenset[str]] = {
         {
             "city",
             "cuisine",
+            "query",
             "minimum_rating",
             "maximum_budget",
             "dietary_preference",
@@ -67,6 +68,7 @@ ALLOWED_ARGS_BY_TOOL: dict[str, frozenset[str]] = {
     "get_menu": frozenset(
         {
             "restaurant_id",
+            "query",
             "dietary_preference",
             "maximum_price",
             "spice_level",
@@ -198,6 +200,14 @@ def validate_tool_call(tool_name: str, arguments: dict[str, Any]) -> dict[str, A
                 "INVALID_TOOL_ARGS", "maximum_budget must be a positive integer INR."
             )
 
+        query = cleaned.get("query")
+        if query is not None:
+            if not isinstance(query, str) or len(query.strip()) > 100:
+                raise ToolPolicyError(
+                    "INVALID_TOOL_ARGS", "query must be a string up to 100 characters."
+                )
+            cleaned["query"] = query.strip() or None
+
         page = cleaned.get("page")
         if page is not None and (not _is_strict_int(page) or page < 1):
             raise ToolPolicyError("INVALID_TOOL_ARGS", "page must be an integer >= 1.")
@@ -210,6 +220,14 @@ def validate_tool_call(tool_name: str, arguments: dict[str, Any]) -> dict[str, A
         if not isinstance(rid, str) or not _REST_ID_RE.match(rid.strip()):
             raise ToolPolicyError("INVALID_TOOL_ARGS", "Invalid restaurant_id format.")
         cleaned["restaurant_id"] = rid.strip()
+
+        query = cleaned.get("query")
+        if query is not None:
+            if not isinstance(query, str) or len(query.strip()) > 100:
+                raise ToolPolicyError(
+                    "INVALID_TOOL_ARGS", "query must be a string up to 100 characters."
+                )
+            cleaned["query"] = query.strip() or None
 
         diet = cleaned.get("dietary_preference")
         if diet is not None and diet not in VALID_DIETS:

@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 from app.models.allergen import Allergen, DishAllergen
 from app.models.dish import Dish
 from app.models.restaurant import Restaurant
+from app.utils.search import build_dish_ilike_clause, expand_food_terms, find_fuzzy_dish_names
 
 
 class DishRepository:
@@ -22,6 +23,7 @@ class DishRepository:
         restaurant_code: str | None = None,
         city: str | None = None,
         cuisine: str | None = None,
+        query: str | None = None,
         veg_type: str | None = None,
         is_vegetarian: bool | None = None,
         jain_friendly: bool | None = None,
@@ -94,6 +96,40 @@ class DishRepository:
                 )
             )
             filters.append(not_(conflicting_allergen_exists))
+
+        cleaned_query = (query or "").strip()
+        if cleaned_query:
+            terms = expand_food_terms(cleaned_query)
+            q_clause = build_dish_ilike_clause(terms)
+            if q_clause is not None:
+                direct_filters = [*filters, q_clause]
+                direct_count = int(
+                    self._session.execute(
+                        select(func.count(Dish.id))
+                        .select_from(Dish)
+                        .join(Restaurant, Dish.restaurant_id == Restaurant.id)
+                        .where(*direct_filters)
+                    ).scalar_one()
+                )
+                if direct_count > 0:
+                    filters = direct_filters
+                else:
+                    rest_id_for_fuzzy = None
+                    if restaurant_code is not None:
+                        rest_id_for_fuzzy = self._session.execute(
+                            select(Restaurant.id).where(
+                                Restaurant.restaurant_code == restaurant_code.strip()
+                            )
+                        ).scalar_one_or_none()
+                    fuzzy_names = find_fuzzy_dish_names(
+                        self._session,
+                        cleaned_query,
+                        city=city,
+                        restaurant_id=rest_id_for_fuzzy,
+                    )
+                    if not fuzzy_names:
+                        return [], 0
+                    filters.append(Dish.name.in_(fuzzy_names))
 
         count_stmt = (
             select(func.count(Dish.id))
