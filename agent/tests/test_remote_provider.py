@@ -263,7 +263,7 @@ def test_remote_provider_health_check_and_production_key_guard() -> None:
     prod_provider = build_provider(prod_settings)
     prod_health = asyncio.run(prod_provider.health_check())
     assert prod_health.available is False
-    assert "REMOTE_AI_API_KEY" in (prod_health.detail or "")
+    assert "API_KEY" in (prod_health.detail or "")
 
 
 def test_stage_6b_benchmark_guardrails() -> None:

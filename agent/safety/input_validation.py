@@ -10,6 +10,9 @@ _CONTROL_CHARS_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 _SECRET_PATTERNS = re.compile(
     r"(eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"
     r"|AIza[0-9A-Za-z\-_]{30,}"
+    r"|AQ\.[0-9A-Za-z\-_]{25,}"
+    r"|nvapi-[0-9A-Za-z\-_]{20,}"
+    r"|sk-or-v1-[0-9A-Za-z\-_]{20,}"
     r"|gsk_[0-9A-Za-z]{20,}"
     r"|sk-[0-9A-Za-z]{20,}"
     r"|Bearer\s+[A-Za-z0-9\-_.]{20,})",

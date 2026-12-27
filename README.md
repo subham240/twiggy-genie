@@ -30,7 +30,7 @@ flowchart LR
 
     subgraph External["Free-Tier Cloud Services"]
         DB[("Neon PostgreSQL\n(120 restaurants, 3,000 dishes)")]
-        LLM["Google Gemini API\n(gemini-3.5-flash-lite)"]
+        LLM["Multi-Provider AI Fallback\n(Gemini → NVIDIA NIM* → Groq → OpenRouter Free)"]
     end
 
     Web -->|"REST + JWT / SSE"| Combined

@@ -207,9 +207,12 @@ class RemoteInferenceProvider:
                 self._config_error = "REMOTE_AI_BASE_URL is not configured."
             elif not self.model:
                 self._config_error = "REMOTE_AI_MODEL is not configured."
-            elif self.name == "remote" and not self._api_key:
+            elif (
+                self.name in ("remote", "gemini", "nvidia", "groq", "openrouter")
+                and not self._api_key
+            ):
                 self._config_error = (
-                    "REMOTE_AI_API_KEY (or GEMINI_API_KEY) is required when AI_PROVIDER=remote."
+                    f"{self.name.upper()}_API_KEY is required when using provider '{self.name}'."
                 )
             elif self.environment == "production" and self.name != "local" and not self._api_key:
                 self._config_error = (

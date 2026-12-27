@@ -42,11 +42,7 @@ class GenieAgent:
             mcp_client=self._mcp_client,
             max_tool_rounds=self._settings.ai_max_tool_rounds,
             max_output_tokens=self._settings.ai_max_output_tokens,
-            timeout_seconds=float(
-                self._settings.remote_ai_timeout
-                if self._settings.ai_provider in ("remote", "local")
-                else self._settings.ai_request_timeout
-            ),
+            timeout_seconds=float(self._settings.ai_request_timeout),
             max_context_messages=self._settings.ai_context_max_messages,
             high_value_threshold_inr=self._settings.high_value_order_threshold_inr,
         )

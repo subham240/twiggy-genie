@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.agent import router as agent_router
+from app.api.ai_health import router as ai_health_router
 from app.api.auth import router as auth_router
 from app.api.cart import router as cart_router
 from app.api.dishes import router as dishes_router
@@ -56,6 +57,7 @@ def create_app() -> FastAPI:
     application.include_router(cart_router)
     application.include_router(orders_router)
     application.include_router(agent_router)
+    application.include_router(ai_health_router)
     application.include_router(suggestions_router)
     application.include_router(group_orders_router)
 

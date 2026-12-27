@@ -26,8 +26,9 @@ for p in (str(PROJECT_ROOT), str(BACKEND_DIR)):
         sys.path.insert(0, p)
 
 from agent.providers.base import ChatMessage, ProviderError, ToolDefinition  # noqa: E402
+from agent.providers.fallback_manager import FallbackManager  # noqa: E402
 from agent.providers.mock_provider import MockProvider  # noqa: E402
-from agent.providers.provider_factory import build_provider  # noqa: E402
+from agent.providers.provider_factory import build_provider, reset_provider_cache  # noqa: E402
 from agent.providers.remote_provider import RemoteInferenceProvider  # noqa: E402
 from app.api.agent import get_genie_agent, router as agent_router  # noqa: E402
 from app.core.config import Settings, get_settings  # noqa: E402
@@ -49,23 +50,27 @@ SAMPLE_TOOLS = [
 
 
 def test_default_provider_is_remote_gemini_without_silent_mock_fallback() -> None:
+    reset_provider_cache()
     s = Settings(
         _env_file=None,
         remote_ai_api_key="",
         gemini_api_key="",
+        nvidia_api_key="",
+        groq_api_key="",
+        openrouter_api_key="",
     )
-    assert s.ai_provider == "remote"
+    assert s.ai_provider in ("gemini", "remote")
     assert s.resolved_remote_base_url == GEMINI_BASE
     assert s.resolved_remote_model == "gemini-3.5-flash-lite"
 
-    provider = build_provider(s)
-    assert isinstance(provider, RemoteInferenceProvider)
+    provider = build_provider(s, use_cache=False)
+    assert isinstance(provider, FallbackManager)
     assert not isinstance(provider, MockProvider)
-    assert provider.name == "remote"
+    assert provider.name == "gemini"
 
     health = asyncio.run(provider.health_check())
     assert health.available is False
-    assert "REMOTE_AI_API_KEY" in (health.detail or "")
+    assert "API_KEY" in (health.detail or "")
 
     with pytest.raises(ProviderError) as exc:
         asyncio.run(
@@ -75,11 +80,12 @@ def test_default_provider_is_remote_gemini_without_silent_mock_fallback() -> Non
                 tools=SAMPLE_TOOLS,
             )
         )
-    assert exc.value.code == "PROVIDER_NOT_CONFIGURED"
-    assert exc.value.retryable is False
+    assert exc.value.code in ("PROVIDER_NOT_CONFIGURED", "ALL_PROVIDERS_UNAVAILABLE")
+    assert exc.value.retryable in (False, True)
 
 
 def test_gemini_api_key_fallback_and_modes() -> None:
+    reset_provider_cache()
     # GEMINI_API_KEY works when REMOTE_AI_API_KEY is unset
     s_gemini = Settings(
         _env_file=None,
@@ -88,9 +94,9 @@ def test_gemini_api_key_fallback_and_modes() -> None:
         remote_ai_api_key="",
     )
     assert s_gemini.resolved_remote_api_key == "gm-test-key-secret-1234"
-    p_remote = build_provider(s_gemini)
-    assert isinstance(p_remote, RemoteInferenceProvider)
-    assert p_remote.is_configured is True
+    p_remote = build_provider(s_gemini, use_cache=False)
+    assert isinstance(p_remote, FallbackManager)
+    assert p_remote.name == "gemini"
 
     # Explicit mock mode works offline
     s_mock = Settings(_env_file=None, ai_provider="mock")

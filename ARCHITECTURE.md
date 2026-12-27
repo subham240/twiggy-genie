@@ -110,3 +110,9 @@ Phase 6 (Stages 6A–6C) added:
 - Agent API endpoints: `/api/agent/conversations*`, `GET /api/agent/status`, `POST /api/agent/chat`, and `POST /api/agent/chat/stream` (SSE).
 
 Stage 6D (full React frontend chat/cart/ordering UI) and production cloud GPU deployment remain deferred pending explicit approval.
+
+Phase 7+ (Multi-Provider Cloud AI Upgrade) added:
+- Four-provider OpenAI-compatible chain managed by `FallbackManager` (`agent/providers/fallback_manager.py`):
+  `Google Gemini` (`gemini-3.5-flash-lite`) → `NVIDIA NIM` (`nvidia/nemotron-3.5-lightning-30b-a3b`, gated off in `production` unless `NVIDIA_PRODUCTION_LICENSED=true`) → `Groq` (`qwen/qwen3.8-27b`) → `OpenRouter Free` (`openrouter/free`, strictly zero-cost verified before every call; paid & unverifiable pricing rejected).
+- Circuit breaker with cooldown & half-open recovery, bounded retries/exponential backoff, safe non-transactional TTL response cache (`agent/core/cache.py`), zero duplicate streaming chunks on failover, and non-fallback enforcement for auth/bad-request/paid-model errors.
+- Live telemetry endpoint `GET /api/ai/health` (zero secret leakage) tracking availability, circuit state, 429s, average latency, token usage, fallback counts, cache hit rate, OpenRouter pricing status, and NVIDIA license gating.
