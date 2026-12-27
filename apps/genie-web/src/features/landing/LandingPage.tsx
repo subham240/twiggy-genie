@@ -177,6 +177,31 @@ export function LandingPage() {
               </Link>
             ))}
           </div>
+
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <Link
+              to="/mcp-setup"
+              className="inline-flex items-center gap-2 rounded-full bg-[#02060C]/90 px-5 py-2.5 text-xs font-extrabold tracking-wide text-white shadow-sm transition hover:bg-black"
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 22v-5" />
+                <path d="M9 8V2" />
+                <path d="M15 8V2" />
+                <path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z" />
+              </svg>
+              Connect via MCP (Claude · Cursor · Inspector) →
+            </Link>
+          </div>
         </div>
       </section>
 

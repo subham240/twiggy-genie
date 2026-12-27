@@ -450,6 +450,12 @@ export function GeniePage() {
           </div>
 
           <div className="flex items-center gap-2">
+            <a
+              href="/mcp-setup"
+              className="inline-flex items-center gap-1 rounded-full border border-[#FF5200]/35 bg-[var(--brand-soft)] px-2.5 py-1 text-[11px] font-bold text-[#FF5200] transition hover:bg-[#FF5200] hover:text-white"
+            >
+              MCP Setup
+            </a>
             <Badge tone="green" className="hidden sm:inline-flex">
               <ShieldCheckIcon className="h-3 w-3" />
               Backend-enforced safety

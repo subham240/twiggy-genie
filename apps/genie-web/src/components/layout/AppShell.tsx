@@ -123,6 +123,36 @@ export function AppShell({
             </Link>
 
             <Link
+              to="/mcp-setup"
+              className={cn(
+                'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-bold transition-colors lg:text-[14px]',
+                orangeHeader
+                  ? 'bg-white/15 text-white hover:bg-white/25'
+                  : isActive('/mcp-setup')
+                    ? 'bg-[#FF5200] text-white'
+                    : 'border border-[#FF5200]/35 bg-[var(--brand-soft)] text-[#FF5200] hover:bg-[#FF5200] hover:text-white'
+              )}
+            >
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 22v-5" />
+                <path d="M9 8V2" />
+                <path d="M15 8V2" />
+                <path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z" />
+              </svg>
+              <span>MCP</span>
+            </Link>
+
+            <Link
               to="/explore"
               className={cn(
                 'inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-[14px] font-semibold transition-colors lg:text-[15px]',
@@ -229,6 +259,19 @@ export function AppShell({
 
           {/* Compact mobile right controls */}
           <div className="flex items-center gap-2 md:hidden">
+            <Link
+              to="/mcp-setup"
+              className={cn(
+                'inline-flex h-9 items-center rounded-xl px-2.5 text-xs font-extrabold transition',
+                orangeHeader
+                  ? 'bg-white/15 text-white'
+                  : isActive('/mcp-setup')
+                    ? 'bg-[#FF5200] text-white'
+                    : 'border border-[#FF5200]/35 bg-[var(--brand-soft)] text-[#FF5200]'
+              )}
+            >
+              MCP
+            </Link>
             <button
               type="button"
               onClick={openCart}
