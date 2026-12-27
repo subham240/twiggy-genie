@@ -359,12 +359,7 @@ export function GeniePage() {
               {status ? (status.provider === 'mock' ? 'Mock Dev' : status.available ? 'Connected' : 'Offline') : 'Checking'}
             </Badge>
           </div>
-          {status && (
-            <p className="mt-1.5 truncate font-mono text-[10px] text-[var(--ink-secondary)]">
-              {status.model}
-            </p>
-          )}
-          <p className="mt-1 text-[10px] leading-snug text-[var(--ink-muted)]">
+          <p className="mt-1.5 text-[10px] leading-snug text-[var(--ink-muted)]">
             {profile?.dietary_preference ? `Diet: ${profile.dietary_preference}` : 'Diet: default'} ·{' '}
             {selectedCity}
             {allergens.length > 0 ? ` · No ${allergens.join(', ')}` : ''}
@@ -605,20 +600,15 @@ export function GeniePage() {
                     </div>
                   )}
 
-                  {msg.role === 'assistant' && !msg.streaming && msg.model && (
+                  {msg.role === 'assistant' && !msg.streaming && voice.ttsSupported && msg.content && (
                     <div className="flex items-center gap-2 px-1">
-                      <span className="font-mono text-[10px] text-[var(--ink-muted)]">
-                        {msg.provider} · {msg.model}
-                      </span>
-                      {voice.ttsSupported && msg.content && (
-                        <button
-                          type="button"
-                          onClick={() => (voice.speaking ? voice.stopSpeaking() : voice.speak(msg.content))}
-                          className="cursor-pointer rounded-full border border-[var(--border)] px-2 py-0.5 text-[10px] font-bold text-[var(--ink-secondary)] hover:border-[#FF5200] hover:text-[#FF5200]"
-                        >
-                          {voice.speaking ? 'Stop Audio' : 'Read Aloud'}
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => (voice.speaking ? voice.stopSpeaking() : voice.speak(msg.content))}
+                        className="cursor-pointer rounded-full border border-[var(--border)] px-2 py-0.5 text-[10px] font-bold text-[var(--ink-secondary)] hover:border-[#FF5200] hover:text-[#FF5200]"
+                      >
+                        {voice.speaking ? 'Stop Audio' : 'Read Aloud'}
+                      </button>
                     </div>
                   )}
                 </div>
