@@ -332,6 +332,13 @@ export function GeniePage() {
           New Conversation
         </Button>
 
+        <a
+          href="/mcp-setup"
+          className="mt-2 flex items-center justify-center rounded-xl border border-[#FF5200]/30 bg-[var(--brand-soft)]/60 px-3 py-2 text-[11px] font-bold text-[#FF5200] transition hover:bg-[#FF5200] hover:text-white"
+        >
+          Connect External AI (MCP) →
+        </a>
+
         {/* Active Inference Status */}
         <div className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/70 p-3 text-[11px]">
           <div className="flex items-center justify-between gap-2">

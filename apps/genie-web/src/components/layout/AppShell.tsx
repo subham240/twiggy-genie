@@ -305,6 +305,7 @@ export function AppShell({
                 <li><Link to="/explore" className="hover:text-[var(--ink)]">Restaurants</Link></li>
                 <li><Link to="/explore?tab=dishes" className="hover:text-[var(--ink)]">Dishes</Link></li>
                 <li><Link to="/genie" className="hover:text-[var(--ink)]">Genie AI</Link></li>
+                <li><Link to="/mcp-setup" className="hover:text-[var(--ink)]">Connect MCP</Link></li>
                 <li><Link to="/orders" className="hover:text-[var(--ink)]">Track Orders</Link></li>
               </ul>
             </div>
@@ -329,7 +330,7 @@ export function AppShell({
                 <li>Backend allergen &amp; diet validation</li>
                 <li>Single-use confirmation IDs</li>
                 <li>Extra approval above ₹2,000</li>
-                <li>8 MCP Streamable HTTP tools</li>
+                <li><Link to="/mcp-setup" className="font-semibold text-[#FF5200] hover:underline">8 MCP Streamable HTTP tools →</Link></li>
               </ul>
             </div>
           </div>

@@ -14,6 +14,7 @@ import { OrdersPage } from './features/orders/OrdersPage';
 import { ProfilePage } from './features/profile/ProfilePage';
 import { ExplorePage } from './features/restaurants/ExplorePage';
 import { GroupOrderPage } from './features/group/GroupOrderPage';
+import { ConnectMcpPage } from './features/mcp/ConnectMcpPage';
 
 function Protected({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, initializing } = useAuth();
@@ -60,6 +61,14 @@ function AppRoutes() {
     return (
       <AppShell>
         <GroupOrderPage shareCode={decodeURIComponent(groupMatch[1])} />
+      </AppShell>
+    );
+  }
+
+  if (pathname === '/mcp-setup' || pathname === '/connect-mcp') {
+    return (
+      <AppShell>
+        <ConnectMcpPage />
       </AppShell>
     );
   }
