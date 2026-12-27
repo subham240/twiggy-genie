@@ -6,7 +6,7 @@ import math
 from decimal import Decimal
 
 from mcp.server.mcpserver import MCPServer
-from sqlalchemy import exists, func, or_, select
+from sqlalchemy import exists, func, select
 
 from app.models.dish import Dish
 from app.models.restaurant import Restaurant
@@ -106,17 +106,15 @@ def register(mcp: MCPServer) -> None:
 
                 active_filters = list(base_filters)
                 matched_dish_clause = None
+                cross_city_note: str | None = None
                 if cleaned_query:
                     terms = expand_food_terms(cleaned_query)
                     q_dish_clause = build_dish_ilike_clause(terms)
-                    rest_preds = [
-                        or_(Restaurant.name.ilike(f"%{t}%"), Restaurant.cuisine.ilike(f"%{t}%"))
-                        for t in terms
-                    ]
                     if q_dish_clause is not None:
+                        # Prefer restaurants that ACTUALLY serve a matching available dish
+                        # (avoids false positives like 'Biryani Express 31' which serves Desserts).
                         q_exists = exists(select(1).where(*dish_base_conds, q_dish_clause))
-                        combined_clause = or_(q_exists, *rest_preds)
-                        try_filters = [*base_filters, combined_clause]
+                        try_filters = [*base_filters, q_exists]
                         direct_total = int(
                             session.execute(
                                 select(func.count(Restaurant.id)).where(*try_filters)
@@ -126,11 +124,53 @@ def register(mcp: MCPServer) -> None:
                             active_filters = try_filters
                             matched_dish_clause = q_dish_clause
                         else:
-                            # Fallback: fuzzy match against distinct real dish names (handles typos)
+                            # Fallback 1: fuzzy match against distinct real dish names in this city
                             fuzzy_names = find_fuzzy_dish_names(
                                 session, cleaned_query, city=cleaned_city
                             )
-                            if not fuzzy_names:
+                            if fuzzy_names:
+                                fuzzy_clause = Dish.name.in_(fuzzy_names)
+                                fuzzy_filters = [
+                                    *base_filters,
+                                    exists(select(1).where(*dish_base_conds, fuzzy_clause)),
+                                ]
+                                fuzzy_total = int(
+                                    session.execute(
+                                        select(func.count(Restaurant.id)).where(*fuzzy_filters)
+                                    ).scalar_one()
+                                )
+                                if fuzzy_total > 0:
+                                    active_filters = fuzzy_filters
+                                    matched_dish_clause = fuzzy_clause
+
+                            if matched_dish_clause is None:
+                                # Fallback 2: tell the user honestly whether other cities have it
+                                other_cities_stmt = (
+                                    select(Restaurant.city)
+                                    .distinct()
+                                    .join(Dish, Dish.restaurant_id == Restaurant.id)
+                                    .where(
+                                        func.lower(Restaurant.city) != cleaned_city.lower(),
+                                        Restaurant.is_open.is_(True),
+                                        Dish.is_available.is_(True),
+                                        q_dish_clause,
+                                    )
+                                    .order_by(Restaurant.city.asc())
+                                )
+                                other_cities = list(
+                                    session.execute(other_cities_stmt).scalars().all()
+                                )
+                                if other_cities:
+                                    cross_city_note = (
+                                        f"'{cleaned_query}' is currently not available in "
+                                        f"{cleaned_city} matching your filters, but is available in: "
+                                        f"{', '.join(other_cities)}."
+                                    )
+                                else:
+                                    cross_city_note = (
+                                        f"'{cleaned_query}' is currently not available in "
+                                        f"{cleaned_city} or any other Twiggy Genie city."
+                                    )
                                 return SearchRestaurantsOutput(
                                     items=[],
                                     pagination=PaginationInfo(
@@ -141,18 +181,9 @@ def register(mcp: MCPServer) -> None:
                                         has_next=False,
                                         has_prev=False,
                                     ),
-                                    availability_note=(
-                                        f"'{cleaned_query}' is currently not available in "
-                                        f"{cleaned_city} matching your filters."
-                                    ),
+                                    availability_note=cross_city_note,
                                     data_trust_notice=UNTRUSTED_DESCRIPTION_NOTICE,
                                 )
-                            fuzzy_clause = Dish.name.in_(fuzzy_names)
-                            active_filters = [
-                                *base_filters,
-                                exists(select(1).where(*dish_base_conds, fuzzy_clause)),
-                            ]
-                            matched_dish_clause = fuzzy_clause
                 elif dietary_preference is not None or maximum_budget is not None:
                     active_filters.append(exists(select(1).where(*dish_base_conds)))
 
