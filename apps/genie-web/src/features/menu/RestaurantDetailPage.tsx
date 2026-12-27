@@ -16,7 +16,6 @@ import {
   cuisineImage,
   dishImage,
   formatINR,
-  formatPriceBand,
   spiceLabel,
 } from '../../utils/format';
 import { useAuth } from '../auth/AuthContext';
@@ -155,8 +154,6 @@ export function RestaurantDetailPage({ restaurantId }: { restaurantId: string })
           <div className="flex flex-wrap items-center justify-between gap-2 text-[15px] font-extrabold text-[var(--ink)]">
             <div className="flex flex-wrap items-center gap-2">
               <SwiggyStarRating rating={restaurant.rating} size="md" />
-              <span className="text-[var(--ink-muted)]">·</span>
-              <span>{formatPriceBand(restaurant.price_band)} price band</span>
             </div>
             {restaurant.is_open && (
               <button

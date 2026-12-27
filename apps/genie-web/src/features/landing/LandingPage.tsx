@@ -13,7 +13,6 @@ import {
   CITIES,
   CUISINES,
   cuisineImage,
-  formatPriceBand,
   restaurantImage,
 } from '../../utils/format';
 import { useAuth } from '../auth/AuthContext';
@@ -360,9 +359,7 @@ export function SwiggyRestaurantCard({
         />
         <div className="swiggy-card-scrim absolute inset-x-0 bottom-0 flex h-[81px] items-end px-3 pb-2.5">
           <p className="truncate text-[18px] font-black uppercase tracking-tight text-white">
-            {rest.is_open
-              ? `${formatPriceBand(rest.price_band)} · ${rest.cuisine}`
-              : 'CURRENTLY CLOSED'}
+            {rest.is_open ? rest.cuisine : 'CURRENTLY CLOSED'}
           </p>
         </div>
       </div>
